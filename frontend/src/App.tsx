@@ -43,7 +43,7 @@ function LoggedInOnly() {
         <div className="site-header-inner">
           <NavLink to="/teams" className="brand">
             <img src="/favicon.svg" alt="" className="brand-mark" width={28} height={28} />
-            <span className="brand-name">Drillboard</span>
+            <span className="brand-name">DrillFlow</span>
           </NavLink>
           <div className="header-right">
             <nav className="nav">
