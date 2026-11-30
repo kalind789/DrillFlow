@@ -8,6 +8,22 @@ A full-stack web app for youth soccer coaching staffs. Coaches plan **practice s
 
 **Stack:** Python · FastAPI · SQLAlchemy 2.0 · Pydantic · Alembic · PostgreSQL (Supabase) · Supabase Auth (JWT) · React 19 · TypeScript · Vite · pytest · GitHub Actions
 
+## Screenshots
+
+**A session plan:** drag drills into order, set the minutes for each, and the bar shows how the time adds up.
+
+![A session plan with four drills, a timeline bar, and the panel for adding drills](docs/screenshots/session-plan.png)
+
+**A team's sessions:** upcoming and past practices, with how much of each is planned.
+
+![A team's page with upcoming and past session cards](docs/screenshots/team-sessions.png)
+
+**Drill ideas:** starter drills, filtered by age group and what they work on.
+
+![The drill ideas page with age group and goal filters](docs/screenshots/drill-ideas.png)
+
+*The screenshots use made-up demo data.*
+
 ## Features
 
 - **Teams and coaching staff:** a coach can run several teams, and a team can have several coaches. The head coach invites assistants with a shareable link that expires after 7 days and can be replaced or turned off.
