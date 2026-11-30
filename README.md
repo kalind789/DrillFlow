@@ -1,6 +1,6 @@
-# Drillboard
+# DrillFlow
 
-[![CI](https://github.com/kalind789/soccer_app/actions/workflows/ci.yml/badge.svg)](https://github.com/kalind789/soccer_app/actions/workflows/ci.yml)
+[![CI](https://github.com/kalind789/DrillFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/kalind789/DrillFlow/actions/workflows/ci.yml)
 
 **Live:** [soccer-app-z41g.vercel.app](https://soccer-app-z41g.vercel.app/) (the backend runs on a free plan, so the first load after a quiet spell can take about a minute)
 
