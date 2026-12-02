@@ -1,6 +1,6 @@
-# Drillboard
+# DrillFlow
 
-**Plan better practices, in minutes.** Drillboard is the practice planner for youth soccer coaching staffs: build a session drill by drill, keep every team's drills in one place, and get your whole staff on the same page.
+**Plan better practices, in minutes.** DrillFlow is the practice planner for youth soccer coaching staffs: build a session drill by drill, keep every team's drills in one place, and get your whole staff on the same page.
 
 **[Try it live →](https://soccer-app-z41g.vercel.app/)** *(the first load after a quiet spell can take about a minute)*
 
