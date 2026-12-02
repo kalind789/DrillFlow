@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { listDrillIdeas, type Drill } from '../api'
 import { drillColor } from '../colors'
+import DrillOrigin from '../components/DrillOrigin'
 import DrillTags from '../components/DrillTags'
 import Modal from '../components/Modal'
 import { AGE_GROUPS, GOALS, type AgeGroup, type Goal } from '../tags'
@@ -81,6 +82,7 @@ function IdeasPage() {
         <Modal title={open.name} onClose={() => setOpen(null)}>
           {open.objective && <p className="goal-line">🎯 {open.objective}</p>}
           <DrillTags drill={open} />
+          <DrillOrigin drill={open} />
           <p className="idea-description">{open.description}</p>
           <p className="hint">To use it, open a session and find it under “Drill ideas” in the Add drills panel.</p>
         </Modal>
