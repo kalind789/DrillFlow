@@ -19,6 +19,7 @@ export type Drill = {
   age_groups: AgeGroup[]
   goals: Goal[]
   created_by_name: string | null // null for a drill idea, or one made before this was tracked.
+  created_by_team_name: string | null // The team the coach made it for.
 }
 
 // Matches DrillCreate and DrillUpdate: what a coach can type in.
@@ -171,8 +172,11 @@ export function listTeamDrills(teamId: number, search = '', includeArchived = fa
 
 export const createTeamDrill = (teamId: number, fields: DrillFields) =>
   send<Drill>('POST', `/teams/${teamId}/drills`, fields)
+// Copies a drill from the master library into a team's library.
+export const copyDrillToTeam = (teamId: number, drillId: number) =>
+  send<Drill>('POST', `/teams/${teamId}/drills/from-library/${drillId}`)
 export const getDrillSuggestions = (teamId: number) => request<DrillSuggestions>(`/teams/${teamId}/drill-suggestions`)
-export const listDrillIdeas = () => request<Drill[]>('/drill-ideas')
+export const listDrillLibrary = () => request<Drill[]>('/drill-library') // Ideas plus every team's drills.
 export const updateDrill = (id: number, fields: DrillFields) => send<Drill>('PATCH', `/drills/${id}`, fields)
 export const archiveDrill = (id: number) => send<Drill>('POST', `/drills/${id}/archive`)
 export const unarchiveDrill = (id: number) => send<Drill>('POST', `/drills/${id}/unarchive`)

@@ -1618,3 +1618,10 @@ button.chip[aria-pressed='true'] {
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+.add-to-team {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}

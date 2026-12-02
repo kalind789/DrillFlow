@@ -1,4 +1,4 @@
-"""Authorization: a team's plans and drills are only for its coach. Drill ideas are for everyone."""
+"""Authorization: a team's plans and library are only for its coaches. Drills are shared in the master library, read-only."""
 
 from conftest import BOB
 
@@ -18,9 +18,10 @@ def test_someone_elses_team_drills_look_missing(client, login_as):
     assert client.get(f"/teams/{team['id']}/drills").status_code == 404
     assert client.post(f"/teams/{team['id']}/drills", json={"name": "Sneaky"}).status_code == 404
     assert client.get(f"/teams/{team['id']}/drill-suggestions").status_code == 404
-    assert client.get(f"/drills/{drill['id']}").status_code == 404
-    assert client.patch(f"/drills/{drill['id']}", json={"name": "Hacked"}).status_code == 404
-    assert client.post(f"/drills/{drill['id']}/archive").status_code == 404
+    # Drills are shared in the master library, so anyone can read one, but only its team can change it.
+    assert client.get(f"/drills/{drill['id']}").status_code == 200
+    assert client.patch(f"/drills/{drill['id']}", json={"name": "Hacked"}).status_code == 403
+    assert client.post(f"/drills/{drill['id']}/archive").status_code == 403
 
 
 def test_plan_lists_only_show_your_own(client, login_as):

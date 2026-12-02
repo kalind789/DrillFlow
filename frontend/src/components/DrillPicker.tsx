@@ -1,22 +1,22 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import type { Drill, DrillSuggestions } from '../api'
 import { drillColor } from '../colors'
 import DrillOrigin from './DrillOrigin'
-import { ageLabel, GOALS, type AgeGroup, type Goal } from '../tags'
+import { GOALS, type Goal } from '../tags'
 
 type Props = {
   teamName: string
-  teamAgeGroup: AgeGroup | null
   teamDrills: Drill[]
-  ideas: Drill[]
   suggestions: DrillSuggestions | null
   usedCounts: Map<number, number> // drill id → how many times it's already in this plan.
   onAdd: (drill: Drill) => void
   onCreate: () => void
 }
 
-// The "Add drills" panel next to a session plan: suggestions first, then everything else.
-function DrillPicker({ teamName, teamAgeGroup, teamDrills, ideas, suggestions, usedCounts, onAdd, onCreate }: Props) {
+// The "Add drills" panel next to a session plan: what the team has used before, then the team's library
+// (drills its coaches made, and ideas they added from the drill ideas page).
+function DrillPicker({ teamName, teamDrills, suggestions, usedCounts, onAdd, onCreate }: Props) {
   const [search, setSearch] = useState('')
   const [goal, setGoal] = useState<Goal | ''>('') // '' = every goal.
   const query = search.trim().toLowerCase()
@@ -32,12 +32,7 @@ function DrillPicker({ teamName, teamAgeGroup, teamDrills, ideas, suggestions, u
   const timesUsed = new Map(suggestions?.used_before.map((drill) => [drill.id, drill.times_used]))
   const sections = [
     { title: 'Used before', drills: section(suggestions?.used_before ?? []) },
-    {
-      title: teamAgeGroup ? `Recommended for ${ageLabel(teamAgeGroup)}` : 'Recommended for any age',
-      drills: section(suggestions?.recommended ?? []),
-    },
     { title: `${teamName}'s drills`, drills: section(teamDrills) },
-    { title: 'Drill ideas', drills: section(ideas) },
   ].filter((s) => s.drills.length > 0)
 
   return (
@@ -92,6 +87,9 @@ function DrillPicker({ teamName, teamAgeGroup, teamDrills, ideas, suggestions, u
           </button>
         </p>
       )}
+      <p className="hint">
+        Looking for more? Add some from the <Link to="/ideas">drill ideas</Link>.
+      </p>
     </aside>
   )
 }

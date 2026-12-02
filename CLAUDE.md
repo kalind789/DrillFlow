@@ -40,8 +40,10 @@ A practice planner for soccer coaches: teams, each with session plans that put d
 
 ## Domain rules
 
-- **Drills belong to a team** (`team_id`): only that team's plans can newly add them, and only its coach can see or edit them. A drill with `team_id = NULL` is a **drill idea**: everyone can see it and use it in a plan, nobody can edit it (403). The user chose team libraries plus ideas over one shared library.
-- **Made by:** a team drill stores who created it (`created_by`, and `created_by_name` copied from the login). Set once at creation, never changed by edits, never sent by the client. Drill ideas and drills made before this show no coach. The UI shows it as "Made by <team> · <coach>" (`DrillOrigin`), or "Made by DrillFlow" for ideas.
+- **Drills belong to a team** (`team_id`) and stay with it when their coach leaves. Only that team's plans can newly add them, and only its staff can edit or archive them (403 for anyone else). A drill with `team_id = NULL` is a **drill idea**: nobody can edit it (403).
+- **Master library:** every drill a coach makes is automatically shared, read-only, with all logged-in coaches (`GET /drill-library`: ideas plus all non-archived team drills; `GET /drills/{id}` works for any drill). No private option yet, so drill text is visible to every coach. To use someone else's drill or an idea, a coach copies it into their team: `POST /teams/{id}/drills/from-library/{drill_id}` (409 if it's already that team's). A copied coach drill keeps the original credit; a copied idea is credited to the coach who added it. The session's Add drills panel lists only "Used before" and the team's library.
+- **Auto logout:** `AuthProvider` signs out after 24 hours without a click, tap, key press or scroll (clock in localStorage `drillflow:last-active`, shared by tabs). Client-side only.
+- **Made by:** a team drill stores who created it (`created_by`, plus copies of the coach's name and the team's name: `created_by_name`, `created_by_team_name`). Set once at creation, never changed by edits, never sent by the client. The UI shows "Made by <coach> · <team>" (`DrillOrigin`), or "Made by DrillFlow" for ideas.
 - **Tags:** `age_groups` (U.S. Soccer formats: `u6-u8` 4v4, `u9-u10` 7v7, `u11-u12` 9v9, `u13+` 11v11) and `goals` (`warm-up`, `possession`, `attacking`, `finishing`, `defending`, `transition`), stored as JSON lists. Filtering happens in the browser.
 - **Suggestions** (`/teams/{id}/drill-suggestions`): `used_before` = drills in the team's plans, most used first (top 10); `recommended` = up to 8 unused ideas for the team's age group, every-age fundamentals first (no age group: fundamentals only).
 - A team is a name ("U12 Eagles 2027") and an age group (required for new teams; NULL for older ones). No seasons and no links between teams: a new year is simply a new, unrelated team (the user chose this; keep teams simple).
@@ -72,7 +74,7 @@ Backend (from `backend/`):
 
 ## Current status
 
-Backend: v1 plus drill search, Alembic, CORS, per-slot minutes, logins and teams, team drill libraries, tags and drill ideas, team staff and invite links, with 107 tests passing. Runs on Supabase Postgres (free tier, us-east-1) through the **session pooler** (`aws-0-us-east-1.pooler.supabase.com:5432`). The direct `db.<ref>.supabase.co` host is IPv6-only and unreachable from the user's network. Frontend: teams (with Sessions, Drills and Staff tabs), invite links, session plans, drill ideas, login. No frontend tests yet.
+Backend: v1 plus drill search, Alembic, CORS, per-slot minutes, logins and teams, team drill libraries, tags and drill ideas, team staff and invite links, with 120 tests passing. Runs on Supabase Postgres (free tier, us-east-1) through the **session pooler** (`aws-0-us-east-1.pooler.supabase.com:5432`). The direct `db.<ref>.supabase.co` host is IPv6-only and unreachable from the user's network. Frontend: teams (with Sessions, Drills and Staff tabs), invite links, session plans, drill ideas, login. No frontend tests yet.
 
 The user often runs their own dev servers on 8000 and 5173 against the real `planner.db`. Verify on other ports with a scratch `DATABASE_URL`.
 

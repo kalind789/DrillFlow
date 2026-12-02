@@ -154,7 +154,38 @@ def turn_off_invite_link(team_id: int, db: DbSession, user: CurrentUser) -> None
 @router.post("/{team_id}/drills", status_code=status.HTTP_201_CREATED)
 def create_team_drill(team_id: int, data: DrillCreate, db: DbSession, user: CurrentUser) -> DrillRead:
     team = get_team_or_404(db, team_id, user)
-    drill = Drill(**data.model_dump(), team=team, created_by=user.id, created_by_name=user.name)
+    drill = Drill(
+        **data.model_dump(), team=team, created_by=user.id, created_by_name=user.name, created_by_team_name=team.name
+    )
+    db.add(drill)
+    db.commit()
+    return DrillRead.model_validate(drill)
+
+
+@router.post("/{team_id}/drills/from-library/{drill_id}", status_code=status.HTTP_201_CREATED)
+def copy_from_library(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) -> DrillRead:
+    """Copy a drill from the master library (an idea, or another team's drill) into this team's library.
+
+    The copy belongs to the team and can be edited. A coach's drill keeps its original credit.
+    """
+    team = get_team_or_404(db, team_id, user)
+    source = db.get(Drill, drill_id)
+    if source is None or source.archived:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Drill {drill_id} not found")
+    if source.team_id == team.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "That drill is already in this team's library")
+    drill = Drill(
+        name=source.name,
+        description=source.description,
+        objective=source.objective,
+        age_groups=list(source.age_groups),
+        goals=list(source.goals),
+        team=team,
+        # A coach's drill keeps its credit. A drill idea has none, so the coach who adds it is its maker.
+        created_by=source.created_by if not source.is_idea else user.id,
+        created_by_name=source.created_by_name if not source.is_idea else user.name,
+        created_by_team_name=source.created_by_team_name if not source.is_idea else team.name,
+    )
     db.add(drill)
     db.commit()
     return DrillRead.model_validate(drill)

@@ -19,7 +19,6 @@ import { CSS } from '@dnd-kit/utilities'
 import {
   createTeamDrill,
   getDrillSuggestions,
-  listDrillIdeas,
   listTeamDrills,
   setPlanDrills,
   type Drill,
@@ -59,7 +58,6 @@ type Props = {
 function SlotEditor({ plan, onSaved }: Props) {
   const [rows, setRows] = useState(() => toRows(plan))
   const [teamDrills, setTeamDrills] = useState<Drill[]>([])
-  const [ideas, setIdeas] = useState<Drill[]>([])
   const [suggestions, setSuggestions] = useState<DrillSuggestions | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -68,11 +66,10 @@ function SlotEditor({ plan, onSaved }: Props) {
 
   const teamId = plan.team.id
   useEffect(() => {
-    // Three requests at once. Archived drills are left out: the backend won't let them be newly added.
-    Promise.all([listTeamDrills(teamId), listDrillIdeas(), getDrillSuggestions(teamId)])
-      .then(([own, allIdeas, suggested]) => {
+    // Two requests at once. Archived drills are left out: the backend won't let them be newly added.
+    Promise.all([listTeamDrills(teamId), getDrillSuggestions(teamId)])
+      .then(([own, suggested]) => {
         setTeamDrills(own)
-        setIdeas(allIdeas)
         setSuggestions(suggested)
       })
       .catch((err: Error) => setError(err.message))
@@ -237,9 +234,7 @@ function SlotEditor({ plan, onSaved }: Props) {
 
       <DrillPicker
         teamName={plan.team.name}
-        teamAgeGroup={plan.team.age_group}
         teamDrills={teamDrills}
-        ideas={ideas}
         suggestions={suggestions}
         usedCounts={usedCounts}
         onAdd={(drill) => add(drill)}

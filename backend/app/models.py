@@ -63,10 +63,12 @@ class Drill(Base):
     # short, and filtering happens in the browser.
     age_groups: Mapped[list[str]] = mapped_column(JSON, default=list)
     goals: Mapped[list[str]] = mapped_column(JSON, default=list)
-    # Who made it: set once when a coach creates the drill and never changed. The name is copied from
-    # their login, so it still shows if they leave the team. Empty for older drills and drill ideas.
+    # Who made it: set once when a coach creates the drill and never changed. Names are copied, so the
+    # credit survives the coach leaving or the team being renamed. Empty for drill ideas.
     created_by: Mapped[uuid.UUID | None]
     created_by_name: Mapped[str | None] = mapped_column(String(200))
+    # The team they made it for, copied like the name: a drill copied into another team keeps its credit.
+    created_by_team_name: Mapped[str | None] = mapped_column(String(100))
 
     team: Mapped["Team | None"] = relationship(back_populates="drills")
 
