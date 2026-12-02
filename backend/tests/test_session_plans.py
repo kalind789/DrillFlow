@@ -1,3 +1,5 @@
+from conftest import ALICE, BOB
+
 PRESSING = {
     "title": "Pressing",
     "focus": "Win the ball back high",
@@ -270,9 +272,11 @@ def test_can_use_a_drill_idea_in_a_plan(client, add_idea):
     assert drill_names(response.json()) == ["Rondo 4v1"]
 
 
-def test_cant_use_another_teams_drill(client):
+def test_cant_use_another_coachs_drill(client, login_as):
     eagles_plan = create_plan(client)
+    login_as(BOB)
     hawks_plan = create_plan(client, team_id=create_team(client, "U10 Hawks")["id"])
     hawks_drill = create_drill(client, hawks_plan, "Hawks rondo")
+    login_as(ALICE)
 
     assert set_drills(client, eagles_plan["id"], [hawks_drill["id"]]).status_code == 404

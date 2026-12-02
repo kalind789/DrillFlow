@@ -69,10 +69,11 @@ def test_list_drills_sorted_by_name(client):
     assert [d["name"] for d in team_drills(client, team["id"])] == ["Passing", "Shooting"]
 
 
-def test_each_team_has_its_own_drills(client):
+def test_teams_with_different_coaches_have_their_own_drills(client, login_as):
     eagles = create_team(client, "U12 Eagles")
-    hawks = create_team(client, "U10 Hawks")
     create_drill(client, eagles["id"], name="Eagles rondo")
+    login_as(BOB)
+    hawks = create_team(client, "U10 Hawks")
     create_drill(client, hawks["id"], name="Hawks shooting")
 
     assert [d["name"] for d in team_drills(client, hawks["id"])] == ["Hawks shooting"]
@@ -269,3 +270,80 @@ def test_drill_ideas_have_no_maker(client, add_idea):
     idea_id = add_idea("Possession game")
 
     assert client.get(f"/drills/{idea_id}").json()["created_by_name"] is None
+
+
+def join(client, login_as, team_id, user):
+    token = client.post(f"/teams/{team_id}/invite-link").json()["token"]
+    login_as(user)
+    client.post(f"/invites/{token}/accept")
+
+
+def test_a_coachs_drills_show_up_on_every_team_they_coach(client):
+    team_one = create_team(client, "Team 1")
+    drill = create_drill(client, team_one["id"])
+    team_two = create_team(client, "Team 2")
+
+    assert [d["id"] for d in team_drills(client, team_two["id"])] == [drill["id"]]
+
+
+def test_teammates_see_each_others_drills(client, login_as):
+    team = create_team(client)
+    drill = create_drill(client, team["id"])
+    join(client, login_as, team["id"], BOB)
+
+    assert [d["id"] for d in team_drills(client, team["id"])] == [drill["id"]]
+    assert client.get(f"/drills/{drill['id']}").status_code == 200
+
+
+def test_a_coach_on_none_of_your_teams_cant_see_your_drills(client, login_as):
+    drill = create_drill(client)
+    login_as(BOB)
+    bobs_team = create_team(client, "Bob's team")
+
+    assert team_drills(client, bobs_team["id"]) == []
+    assert client.get(f"/drills/{drill['id']}").status_code == 404
+
+
+def test_a_drill_from_another_of_your_teams_can_go_in_a_plan(client):
+    team_one = create_team(client, "Team 1")
+    drill = create_drill(client, team_one["id"])
+    team_two = create_team(client, "Team 2")
+    plan = client.post(
+        "/session-plans",
+        json={"team_id": team_two["id"], "title": "Mon", "date": "2027-03-01", "start_time": "17:00", "end_time": "18:00"},
+    ).json()
+
+    response = client.put(f"/session-plans/{plan['id']}/drills", json={"drills": [{"drill_id": drill["id"], "minutes": 10}]})
+
+    assert response.status_code == 200
+
+
+def test_add_a_drill_idea_to_your_library(client, add_idea):
+    idea_id = add_idea("Possession game", ["u11-u12"], ["possession"])
+    team = create_team(client)
+
+    response = client.post(f"/teams/{team['id']}/drills/from-idea/{idea_id}")
+
+    assert response.status_code == 201
+    copy = response.json()
+    assert copy["id"] != idea_id
+    assert copy["name"] == "Possession game" and copy["goals"] == ["possession"]
+    assert copy["team_id"] == team["id"] and copy["created_by_name"] == "Alice Smith"
+    assert copy["id"] in [d["id"] for d in team_drills(client, team["id"])]
+    assert client.patch(f"/drills/{copy['id']}", json={"name": "Mine"}).status_code == 200
+
+
+def test_only_drill_ideas_can_be_added_to_a_library(client):
+    team = create_team(client)
+    drill = create_drill(client, team["id"])
+
+    assert client.post(f"/teams/{team['id']}/drills/from-idea/{drill['id']}").status_code == 404
+    assert client.post(f"/teams/{team['id']}/drills/from-idea/999").status_code == 404
+
+
+def test_cant_add_an_idea_to_someone_elses_team(client, login_as, add_idea):
+    idea_id = add_idea("Possession game")
+    team = create_team(client)
+    login_as(BOB)
+
+    assert client.post(f"/teams/{team['id']}/drills/from-idea/{idea_id}").status_code == 404

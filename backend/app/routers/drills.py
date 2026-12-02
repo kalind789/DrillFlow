@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from app.auth import CurrentUser, User
 from app.database import DbSession
-from app.models import Drill
+from app.models import Drill, Team, TeamMember
 from app.schemas import DrillRead, DrillUpdate
 
 # Creating and listing a team's drills lives in teams.py (/teams/{id}/drills).
@@ -12,12 +12,16 @@ ideas_router = APIRouter(prefix="/drill-ideas", tags=["drills"])
 
 
 def get_drill_or_404(db: DbSession, drill_id: int, user: User) -> Drill:
-    """A drill idea, or a drill from a team the user coaches."""
+    """A drill idea, or a drill in the library of a team the user coaches."""
     drill = db.get(Drill, drill_id)
-    # Another team's drill gets the same 404 as a missing one, so ids don't reveal what exists.
-    if drill is None or (drill.team is not None and drill.team.member(user.id) is None):
+    # Anyone else's drill gets the same 404 as a missing one, so ids don't reveal what exists.
+    if drill is None or not (drill.is_idea or any(drill.is_available_to(team) for team in my_teams(db, user))):
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Drill {drill_id} not found")
     return drill
+
+
+def my_teams(db: DbSession, user: User) -> list[Team]:
+    return list(db.scalars(select(Team).join(TeamMember).where(TeamMember.user_id == user.id)))
 
 
 def get_editable_drill(db: DbSession, drill_id: int, user: User) -> Drill:

@@ -171,6 +171,8 @@ export function listTeamDrills(teamId: number, search = '', includeArchived = fa
 
 export const createTeamDrill = (teamId: number, fields: DrillFields) =>
   send<Drill>('POST', `/teams/${teamId}/drills`, fields)
+export const addIdeaToTeam = (teamId: number, ideaId: number) =>
+  send<Drill>('POST', `/teams/${teamId}/drills/from-idea/${ideaId}`)
 export const getDrillSuggestions = (teamId: number) => request<DrillSuggestions>(`/teams/${teamId}/drill-suggestions`)
 export const listDrillIdeas = () => request<Drill[]>('/drill-ideas')
 export const updateDrill = (id: number, fields: DrillFields) => send<Drill>('PATCH', `/drills/${id}`, fields)

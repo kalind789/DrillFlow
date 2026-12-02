@@ -40,7 +40,9 @@ A practice planner for soccer coaches: teams, each with session plans that put d
 
 ## Domain rules
 
-- **Drills belong to a team** (`team_id`): only that team's plans can newly add them, and only its coach can see or edit them. A drill with `team_id = NULL` is a **drill idea**: everyone can see it and use it in a plan, nobody can edit it (403). The user chose team libraries plus ideas over one shared library.
+- **Drills belong to a coach's library:** a drill is in a team's library if `team_id` is that team, or if its creator (`created_by`) is on that team's staff (`Drill.is_available_to`). So a coach on two teams has their drills on both, and teammates see each other's drills. Only staff of such a team can see, edit, or newly add the drill to a plan. Drills with no creator (older ones) stay with their team. A drill with `team_id = NULL` is a **drill idea**: everyone can see it and use it in a plan, nobody can edit it (403). The user chose team libraries plus ideas over one shared library.
+- **Add from ideas:** `POST /teams/{id}/drills/from-idea/{idea_id}` copies a drill idea into the coach's library (the copy is theirs, `created_by` = them). The session's Add drills panel lists only "Used before" and the team's library, not raw ideas.
+- **Auto logout:** `AuthProvider` signs out after 24 hours without a click, tap, key press or scroll (clock in localStorage `drillflow:last-active`, shared by tabs). Client-side only.
 - **Made by:** a team drill stores who created it (`created_by`, and `created_by_name` copied from the login). Set once at creation, never changed by edits, never sent by the client. Drill ideas and drills made before this show no coach. The UI shows it as "Made by <team> · <coach>" (`DrillOrigin`), or "Made by DrillFlow" for ideas.
 - **Tags:** `age_groups` (U.S. Soccer formats: `u6-u8` 4v4, `u9-u10` 7v7, `u11-u12` 9v9, `u13+` 11v11) and `goals` (`warm-up`, `possession`, `attacking`, `finishing`, `defending`, `transition`), stored as JSON lists. Filtering happens in the browser.
 - **Suggestions** (`/teams/{id}/drill-suggestions`): `used_before` = drills in the team's plans, most used first (top 10); `recommended` = up to 8 unused ideas for the team's age group, every-age fundamentals first (no age group: fundamentals only).
@@ -72,7 +74,7 @@ Backend (from `backend/`):
 
 ## Current status
 
-Backend: v1 plus drill search, Alembic, CORS, per-slot minutes, logins and teams, team drill libraries, tags and drill ideas, team staff and invite links, with 107 tests passing. Runs on Supabase Postgres (free tier, us-east-1) through the **session pooler** (`aws-0-us-east-1.pooler.supabase.com:5432`). The direct `db.<ref>.supabase.co` host is IPv6-only and unreachable from the user's network. Frontend: teams (with Sessions, Drills and Staff tabs), invite links, session plans, drill ideas, login. No frontend tests yet.
+Backend: v1 plus drill search, Alembic, CORS, per-slot minutes, logins and teams, team drill libraries, tags and drill ideas, team staff and invite links, with 114 tests passing. Runs on Supabase Postgres (free tier, us-east-1) through the **session pooler** (`aws-0-us-east-1.pooler.supabase.com:5432`). The direct `db.<ref>.supabase.co` host is IPv6-only and unreachable from the user's network. Frontend: teams (with Sessions, Drills and Staff tabs), invite links, session plans, drill ideas, login. No frontend tests yet.
 
 The user often runs their own dev servers on 8000 and 5173 against the real `planner.db`. Verify on other ports with a scratch `DATABASE_URL`.
 

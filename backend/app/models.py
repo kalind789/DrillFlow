@@ -74,6 +74,15 @@ class Drill(Base):
     def is_idea(self) -> bool:
         return self.team_id is None
 
+    def is_available_to(self, team: "Team") -> bool:
+        """A drill is in a team's library if the team made it, or one of the team's coaches did.
+
+        So a coach on two teams has their drills on both. Older drills have no creator and stay with their team.
+        """
+        if self.team_id == team.id:
+            return True
+        return self.created_by is not None and team.member(self.created_by) is not None
+
     def archive(self) -> None:
         self.archived = True
 
@@ -200,7 +209,7 @@ class SessionPlan(Base):
                 continue  # Already there, so it can stay even if it's archived or from another team.
             if drill.archived:
                 raise ArchivedDrillError(f"Drill {drill.id} is archived")
-            if not drill.is_idea and drill.team_id != self.team_id:
+            if not drill.is_idea and not drill.is_available_to(self.team):
                 raise OtherTeamDrillError(f"Drill {drill.id} not found")
         self.slots = [
             SessionDrill(drill=drill, minutes=minutes, position=i)
