@@ -1,4 +1,4 @@
-from conftest import BOB
+from conftest import ALICE, BOB
 
 from app.models import Team
 
@@ -347,3 +347,14 @@ def test_cant_add_an_idea_to_someone_elses_team(client, login_as, add_idea):
     login_as(BOB)
 
     assert client.post(f"/teams/{team['id']}/drills/from-idea/{idea_id}").status_code == 404
+
+
+def test_a_drill_stays_in_the_team_library_when_its_coach_leaves(client, login_as):
+    team = create_team(client)
+    join(client, login_as, team["id"], BOB)
+    drill = create_drill(client, team["id"], name="Bob's drill")
+    assert client.delete(f"/teams/{team['id']}/members/{BOB.id}").status_code == 204
+    login_as(ALICE)
+
+    assert [d["name"] for d in team_drills(client, team["id"])] == ["Bob's drill"]
+    assert client.patch(f"/drills/{drill['id']}", json={"name": "Renamed"}).status_code == 200
