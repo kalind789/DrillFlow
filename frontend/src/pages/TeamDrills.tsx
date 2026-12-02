@@ -12,6 +12,7 @@ import {
 } from '../api'
 import { drillColor } from '../colors'
 import DrillForm from '../components/DrillForm'
+import DrillOrigin from '../components/DrillOrigin'
 import DrillTags from '../components/DrillTags'
 import Modal from '../components/Modal'
 import { useToast } from '../toast'
@@ -140,6 +141,7 @@ function TeamDrills({ team }: { team: Team }) {
               </h3>
               {drill.objective && <p className="goal-line">🎯 {drill.objective}</p>}
               <DrillTags drill={drill} />
+              <DrillOrigin drill={drill} />
               <p className="drill-card-description">{drill.description || 'No description yet.'}</p>
             </button>
             <div className="drill-card-actions">

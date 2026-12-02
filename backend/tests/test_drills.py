@@ -227,3 +227,45 @@ def test_suggestions_put_the_most_used_drills_first(client, add_idea):
     assert [(d["name"], d["times_used"]) for d in suggestions["used_before"]] == [("Shooting", 2), ("Ball Mastery", 1)]
     assert suggestions["recommended"] == []  # Ball Mastery was already used, so it's not recommended again.
     assert rondo["id"] not in [d["id"] for d in suggestions["used_before"]]  # Never used.
+
+
+def test_a_drill_remembers_who_made_it(client):
+    drill = create_drill(client)
+
+    assert drill["created_by_name"] == "Alice Smith"
+
+
+def test_each_coach_is_credited_for_their_own_drills(client, login_as):
+    team = create_team(client)
+    token = client.post(f"/teams/{team['id']}/invite-link").json()["token"]
+    login_as(BOB)
+    client.post(f"/invites/{token}/accept")
+
+    drill = create_drill(client, team["id"])
+
+    assert drill["created_by_name"] == "Bob Jones"
+
+
+def test_editing_a_drill_keeps_its_maker(client, login_as):
+    team = create_team(client)
+    token = client.post(f"/teams/{team['id']}/invite-link").json()["token"]
+    drill = create_drill(client, team["id"])
+    login_as(BOB)
+    client.post(f"/invites/{token}/accept")
+
+    edited = client.patch(f"/drills/{drill['id']}", json={"name": "Better rondo"}).json()
+
+    assert edited["name"] == "Better rondo"
+    assert edited["created_by_name"] == "Alice Smith"
+
+
+def test_the_maker_cant_be_set_by_the_client(client):
+    drill = create_drill(client, created_by_name="Someone else")
+
+    assert drill["created_by_name"] == "Alice Smith"
+
+
+def test_drill_ideas_have_no_maker(client, add_idea):
+    idea_id = add_idea("Possession game")
+
+    assert client.get(f"/drills/{idea_id}").json()["created_by_name"] is None

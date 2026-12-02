@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Drill, DrillSuggestions } from '../api'
 import { drillColor } from '../colors'
+import DrillOrigin from './DrillOrigin'
 import { ageLabel, GOALS, type AgeGroup, type Goal } from '../tags'
 
 type Props = {
@@ -118,7 +119,12 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd }: ItemProps) {
       <button className="picker-plus-btn" onClick={onAdd} aria-label={`Add ${drill.name}`} title={`Add ${drill.name}`}>
         +
       </button>
-      {open && <p className="slot-description">{drill.description || 'No description yet.'}</p>}
+      {open && (
+        <>
+          <p className="slot-description">{drill.description || 'No description yet.'}</p>
+          <DrillOrigin drill={drill} />
+        </>
+      )}
     </div>
   )
 }

@@ -18,6 +18,7 @@ export type Drill = {
   team_id: number | null // null for a drill idea, which everyone can use and nobody can edit.
   age_groups: AgeGroup[]
   goals: Goal[]
+  created_by_name: string | null // null for a drill idea, or one made before this was tracked.
 }
 
 // Matches DrillCreate and DrillUpdate: what a coach can type in.

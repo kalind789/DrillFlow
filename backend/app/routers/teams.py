@@ -154,7 +154,7 @@ def turn_off_invite_link(team_id: int, db: DbSession, user: CurrentUser) -> None
 @router.post("/{team_id}/drills", status_code=status.HTTP_201_CREATED)
 def create_team_drill(team_id: int, data: DrillCreate, db: DbSession, user: CurrentUser) -> DrillRead:
     team = get_team_or_404(db, team_id, user)
-    drill = Drill(**data.model_dump(), team=team)
+    drill = Drill(**data.model_dump(), team=team, created_by=user.id, created_by_name=user.name)
     db.add(drill)
     db.commit()
     return DrillRead.model_validate(drill)
