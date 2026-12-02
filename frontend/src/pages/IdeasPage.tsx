@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addIdeaToTeam, listDrillIdeas, type Drill } from '../api'
+import { copyDrillToTeam, listDrillLibrary, type Drill } from '../api'
 import { drillColor } from '../colors'
 import DrillOrigin from '../components/DrillOrigin'
 import DrillTags from '../components/DrillTags'
@@ -8,8 +8,9 @@ import { useTeams } from '../teamContext'
 import { useToast } from '../toast'
 import { AGE_GROUPS, GOALS, type AgeGroup, type Goal } from '../tags'
 
-// The starter library that comes with the app. Ideas can't be edited, but a coach can add one to their
-// team: that makes their own copy, which then shows up in the "Add drills" panel of every team they coach.
+// The master library: the starter ideas that come with the app, plus every drill coaches have made.
+// Nobody edits a drill here. A coach adds one to their team, which makes the team's own copy to edit and
+// use in sessions (it keeps the original coach's credit).
 function IdeasPage() {
   const [ideas, setIdeas] = useState<Drill[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -20,13 +21,15 @@ function IdeasPage() {
   const showToast = useToast()
   const [teamId, setTeamId] = useState<number | null>(null) // Which team to add to, if the coach has several.
   const [adding, setAdding] = useState(false)
-  const targetId = teamId ?? teams?.[0]?.id ?? null
+  // A drill can go to any of your teams except the one it's already in.
+  const targets = (teams ?? []).filter((team) => team.id !== open?.team_id)
+  const targetId = targets.find((team) => team.id === teamId)?.id ?? targets[0]?.id ?? null
 
   async function addToTeam(idea: Drill) {
     if (targetId === null) return
     setAdding(true)
     try {
-      const copy = await addIdeaToTeam(targetId, idea.id)
+      const copy = await copyDrillToTeam(targetId, idea.id)
       showToast({ message: `Added “${copy.name}” to your drills` })
       setOpen(null)
     } catch (err) {
@@ -37,7 +40,7 @@ function IdeasPage() {
   }
 
   useEffect(() => {
-    listDrillIdeas()
+    listDrillLibrary()
       .then(setIdeas)
       .catch((err: Error) => setError(err.message))
   }, [])
@@ -53,7 +56,7 @@ function IdeasPage() {
         <div>
           <h1>Drill ideas</h1>
           <p className="muted">
-            Proven drills for every age, organized the way U.S. Soccer plans practice. Add the ones you like to your team, then use them in a session.
+            Proven drills for every age, organized the way U.S. Soccer plans practice. Starter drills plus drills shared by other coaches. Add the ones you like to your team, then use them in a session.
           </p>
         </div>
       </div>
@@ -94,6 +97,7 @@ function IdeasPage() {
               <h3>{idea.name}</h3>
               {idea.objective && <p className="goal-line">🎯 {idea.objective}</p>}
               <DrillTags drill={idea} />
+              <DrillOrigin drill={idea} />
             </button>
           </li>
         ))}
@@ -105,11 +109,11 @@ function IdeasPage() {
           <DrillTags drill={open} />
           <DrillOrigin drill={open} />
           <p className="idea-description">{open.description}</p>
-          {teams && teams.length > 0 ? (
+          {targets.length > 0 ? (
             <div className="add-to-team">
-              {teams.length > 1 && (
+              {targets.length > 1 && (
                 <select value={targetId ?? ''} onChange={(e) => setTeamId(Number(e.target.value))} aria-label="Team">
-                  {teams.map((team) => (
+                  {targets.map((team) => (
                     <option key={team.id} value={team.id}>
                       {team.name}
                     </option>
@@ -121,9 +125,9 @@ function IdeasPage() {
               </button>
             </div>
           ) : (
-            <p className="hint">Create a team first, then you can add drills to it.</p>
+            <p className="hint">{teams?.length ? 'This drill is already in your team.' : 'Create a team first, then you can add drills to it.'}</p>
           )}
-          <p className="hint">You get your own copy to edit, and every team you coach can use it.</p>
+          <p className="hint">You get your own copy to edit.</p>
         </Modal>
       )}
     </>

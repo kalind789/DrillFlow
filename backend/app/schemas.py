@@ -49,6 +49,7 @@ class DrillRead(BaseModel):
     age_groups: list[str]
     goals: list[str]
     created_by_name: str | None  # None for a drill idea or a drill made before this was tracked.
+    created_by_team_name: str | None  # The team the coach made it for.
 
 
 class UsedDrill(DrillRead):

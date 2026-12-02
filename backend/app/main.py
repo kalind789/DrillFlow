@@ -16,6 +16,7 @@ app.add_middleware(
 )
 app.include_router(drills.router)
 app.include_router(drills.ideas_router)
+app.include_router(drills.library_router)
 app.include_router(session_plans.router)
 app.include_router(teams.router)
 app.include_router(invites.router)

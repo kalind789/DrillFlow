@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import selectinload
 
 from app.auth import CurrentUser, User
@@ -154,28 +154,37 @@ def turn_off_invite_link(team_id: int, db: DbSession, user: CurrentUser) -> None
 @router.post("/{team_id}/drills", status_code=status.HTTP_201_CREATED)
 def create_team_drill(team_id: int, data: DrillCreate, db: DbSession, user: CurrentUser) -> DrillRead:
     team = get_team_or_404(db, team_id, user)
-    drill = Drill(**data.model_dump(), team=team, created_by=user.id, created_by_name=user.name)
+    drill = Drill(
+        **data.model_dump(), team=team, created_by=user.id, created_by_name=user.name, created_by_team_name=team.name
+    )
     db.add(drill)
     db.commit()
     return DrillRead.model_validate(drill)
 
 
-@router.post("/{team_id}/drills/from-idea/{idea_id}", status_code=status.HTTP_201_CREATED)
-def add_idea_to_library(team_id: int, idea_id: int, db: DbSession, user: CurrentUser) -> DrillRead:
-    """Copy a drill idea into the coach's library. The copy is theirs to edit, and every team they coach sees it."""
+@router.post("/{team_id}/drills/from-library/{drill_id}", status_code=status.HTTP_201_CREATED)
+def copy_from_library(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) -> DrillRead:
+    """Copy a drill from the master library (an idea, or another team's drill) into this team's library.
+
+    The copy belongs to the team and can be edited. A coach's drill keeps its original credit.
+    """
     team = get_team_or_404(db, team_id, user)
-    idea = db.get(Drill, idea_id)
-    if idea is None or not idea.is_idea or idea.archived:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Drill idea {idea_id} not found")
+    source = db.get(Drill, drill_id)
+    if source is None or source.archived:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Drill {drill_id} not found")
+    if source.team_id == team.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "That drill is already in this team's library")
     drill = Drill(
-        name=idea.name,
-        description=idea.description,
-        objective=idea.objective,
-        age_groups=list(idea.age_groups),
-        goals=list(idea.goals),
+        name=source.name,
+        description=source.description,
+        objective=source.objective,
+        age_groups=list(source.age_groups),
+        goals=list(source.goals),
         team=team,
-        created_by=user.id,
-        created_by_name=user.name,
+        # A coach's drill keeps its credit. A drill idea has none, so the coach who adds it is its maker.
+        created_by=source.created_by if not source.is_idea else user.id,
+        created_by_name=source.created_by_name if not source.is_idea else user.name,
+        created_by_team_name=source.created_by_team_name if not source.is_idea else team.name,
     )
     db.add(drill)
     db.commit()
@@ -187,9 +196,7 @@ def list_team_drills(
     team_id: int, db: DbSession, user: CurrentUser, include_archived: bool = False, search: str | None = None
 ) -> list[DrillRead]:
     team = get_team_or_404(db, team_id, user)
-    # The team's library: drills made for this team, and drills made by any of its coaches (on any team).
-    staff = select(TeamMember.user_id).where(TeamMember.team_id == team.id)
-    query = select(Drill).where(or_(Drill.team_id == team.id, Drill.created_by.in_(staff))).order_by(Drill.name)
+    query = select(Drill).where(Drill.team_id == team.id).order_by(Drill.name)
     if not include_archived:
         query = query.where(Drill.archived.is_(False))
     if search is not None:
