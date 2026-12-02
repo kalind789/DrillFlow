@@ -1,6 +1,6 @@
 # 004: Practice schedules and a calendar
 
-**Status:** To do · **Size:** Medium · **Depends on:** nothing. Works better after 002.
+**Status:** To do · **Size:** Medium · **Depends on:** nothing.
 
 ## Why
 

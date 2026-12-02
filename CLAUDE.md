@@ -75,4 +75,4 @@ Backend: v1 plus drill search, Alembic, CORS, per-slot minutes, logins and teams
 
 The user often runs their own dev servers on 8000 and 5173 against the real `planner.db`. Verify on other ports with a scratch `DATABASE_URL`.
 
-Ticket 002 is in progress: steps 1 to 4 are done (Supabase Postgres, owners, backend login check, frontend login). Left: the user tries a real sign-up, optional Google login, then hosting (step 5). Planned work is in `tickets/` (index in `tickets/README.md`): 001 drill diagram editor, 002 users and auth (Supabase), 003 shared teams and invites (done, with a link), 004 practice schedules and calendar. 
+Users and auth (Supabase login, hosting) and shared teams with invite links are done; their tickets were removed. Google login is optional and not set up. Planned work is in `tickets/` (index in `tickets/README.md`): 001 drill diagram editor, 004 practice schedules and calendar.
