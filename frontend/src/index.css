@@ -418,9 +418,9 @@ button.chip[aria-pressed='true'] {
   top: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   height: 100vh;
-  padding: 16px 12px;
+  padding: 20px 12px;
   overflow-y: auto;
   border-right: var(--bw) solid var(--border);
   background: var(--sidebar);
@@ -433,15 +433,15 @@ button.chip[aria-pressed='true'] {
   padding: 4px 8px;
   color: var(--text);
   font-weight: 650;
-  font-size: 15px;
+  font-size: 20px;
   letter-spacing: -0.01em;
   text-decoration: none;
 }
 
 .brand-mark {
   display: block;
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   border-radius: 6px;
 }
 
@@ -458,17 +458,24 @@ button.chip[aria-pressed='true'] {
 }
 
 .side-section .section-label {
-  padding: 0 8px 6px;
+  padding: 0 10px 8px;
+  font-size: 13px;
+}
+
+.sidebar .lucide {
+  width: 18px;
+  height: 18px;
 }
 
 .nav-item {
   display: flex;
   gap: 10px;
   align-items: center;
-  min-height: 32px;
-  padding: 0 8px;
+  min-height: 40px;
+  padding: 0 10px;
   border-radius: var(--radius-sm);
   color: var(--text-2);
+  font-size: 16px;
   font-weight: 500;
   text-decoration: none;
 }
@@ -494,7 +501,7 @@ button.chip[aria-pressed='true'] {
 }
 
 .nav-item .lucide {
-  width: 20px;
+  width: 24px;
   color: var(--muted);
 }
 
@@ -502,12 +509,12 @@ button.chip[aria-pressed='true'] {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   background: var(--border);
   color: var(--text);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 650;
 }
 
@@ -530,6 +537,7 @@ button.chip[aria-pressed='true'] {
 .user-name {
   overflow: hidden;
   color: var(--text-2);
+  font-size: 16px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
