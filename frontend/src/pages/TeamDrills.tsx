@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Plus, Target } from 'lucide-react'
 import { Link } from 'react-router'
 import {
   archiveDrill,
@@ -10,15 +11,15 @@ import {
   type DrillFields,
   type Team,
 } from '../api'
-import { drillColor } from '../colors'
 import DrillForm from '../components/DrillForm'
 import DrillOrigin from '../components/DrillOrigin'
 import DrillTags from '../components/DrillTags'
 import Modal from '../components/Modal'
+import SearchInput from '../components/SearchInput'
 import { useToast } from '../toast'
 
 // The Drills tab of a team's page: the team's own drill library.
-function TeamDrills({ team }: { team: Team }) {
+function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) => void }) {
   const [drills, setDrills] = useState<Drill[] | null>(null) // null = still loading.
   const [search, setSearch] = useState('')
   const [includeArchived, setIncludeArchived] = useState(false)
@@ -39,6 +40,7 @@ function TeamDrills({ team }: { team: Team }) {
         if (!ignore) {
           setDrills(result)
           setError(null)
+          if (!search && !includeArchived) onCount(result.length) // Keeps the count on the tab right.
         }
       })
       .catch((err: Error) => {
@@ -47,7 +49,7 @@ function TeamDrills({ team }: { team: Team }) {
     return () => {
       ignore = true
     }
-  }, [team.id, search, includeArchived, reloadCount])
+  }, [team.id, search, includeArchived, reloadCount, onCount])
 
   function reload() {
     setReloadCount((count) => count + 1)
@@ -83,19 +85,8 @@ function TeamDrills({ team }: { team: Team }) {
 
   return (
     <>
-      <div className="tab-header">
-        <p className="muted">This team's own drills. Edits show up in every session that uses the drill.</p>
-        <button onClick={() => setAdding(true)}>+ New drill</button>
-      </div>
-
       <div className="toolbar">
-        <input
-          type="search"
-          className="search"
-          placeholder="Search drills"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <SearchInput value={search} onChange={setSearch} placeholder="Search drills" />
         <div className="segmented" role="group" aria-label="Which drills to show">
           <button className={includeArchived ? '' : 'active'} onClick={() => setIncludeArchived(false)}>
             Active
@@ -104,6 +95,9 @@ function TeamDrills({ team }: { team: Team }) {
             Include archived
           </button>
         </div>
+        <button onClick={() => setAdding(true)}>
+          <Plus /> New drill
+        </button>
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -112,7 +106,6 @@ function TeamDrills({ team }: { team: Team }) {
       {drills?.length === 0 &&
         (search ? (
           <div className="empty-page">
-            <span className="empty-icon">🔍</span>
             <h2>No drills match “{search}”</h2>
             <button className="secondary" onClick={() => setSearch('')}>
               Clear search
@@ -120,13 +113,12 @@ function TeamDrills({ team }: { team: Team }) {
           </div>
         ) : (
           <div className="empty-page">
-            <span className="empty-icon">🧩</span>
             <h2>No drills of your own yet</h2>
             <p className="muted">
               Add the drills you run most, or start from the <Link to="/ideas">drill ideas</Link>. You can use those
               in any session as they are.
             </p>
-            <button onClick={() => setAdding(true)}>+ New drill</button>
+            <button onClick={() => setAdding(true)}>New drill</button>
           </div>
         ))}
 
@@ -134,12 +126,15 @@ function TeamDrills({ team }: { team: Team }) {
         {drills?.map((drill) => (
           <li key={drill.id} className={drill.archived ? 'drill-card archived' : 'drill-card'}>
             <button className="drill-card-main" onClick={() => setEditing(drill)} title="Edit drill">
-              <span className="drill-card-stripe" style={{ background: drillColor(drill.id) }} />
               <h3>
                 {drill.name}
                 {drill.archived && <span className="pill">Archived</span>}
               </h3>
-              {drill.objective && <p className="goal-line">🎯 {drill.objective}</p>}
+              {drill.objective && (
+                <p className="goal-line">
+                  <Target /> {drill.objective}
+                </p>
+              )}
               <DrillTags drill={drill} />
               <DrillOrigin drill={drill} />
               <p className="drill-card-description">{drill.description || 'No description yet.'}</p>
