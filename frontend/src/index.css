@@ -728,20 +728,19 @@ main.centered {
 .next-panel {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
+  overflow: hidden;
+  border: var(--bw) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
-/* "Next practice" is its own block on the left; the details sit right next to it. */
+/* One box: "Next practice" on the left, a border, then the details. */
 .next-label {
   display: flex;
   align-items: center;
   width: 190px;
   padding: 20px;
-  border: var(--bw) solid var(--text);
-  border-radius: var(--radius);
-  background: var(--text);
-  color: #fff;
+  border-right: var(--bw) solid var(--border);
 }
 
 .next-label h2 {
@@ -757,9 +756,6 @@ main.centered {
   align-content: center;
   min-width: 0;
   padding: 16px 20px;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 
 .next-head {
@@ -790,6 +786,8 @@ main.centered {
   .next-label {
     width: auto;
     padding: 14px 20px;
+    border-right: none;
+    border-bottom: var(--bw) solid var(--border);
   }
 }
 
