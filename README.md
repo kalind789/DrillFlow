@@ -13,7 +13,7 @@
 
 **Know what's coming up.** Upcoming and past practices, with how much of each is planned.
 
-![A team's page with upcoming and past session cards](docs/screenshots/team-sessions.png)
+![A team's page with the next practice and tables of upcoming and past sessions](docs/screenshots/team-sessions.png)
 
 **Never run out of ideas.** Starter drills, filtered by age group and what they work on.
 
