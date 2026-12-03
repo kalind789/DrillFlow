@@ -1,13 +1,61 @@
-import { useEffect, useState } from 'react'
+import { Calendar, ChevronRight, Clock, MapPin, MoreHorizontal, Target, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { deletePlan, getPlan, updatePlan, type Plan, type PlanFields } from '../api'
-import DateTile from '../components/DateTile'
 import Modal from '../components/Modal'
 import PlanForm from '../components/PlanForm'
+import SaveStatusText, { type SaveStatus } from '../components/SaveStatus'
 import SlotEditor from '../components/SlotEditor'
 import { useTeams } from '../teamContext'
 import { useToast } from '../toast'
 import { formatDate, formatMinutes, formatTime, toTimeInput } from '../format'
+
+// The "More actions" icon button and the small menu under it. For now it only holds Delete.
+function MoreActions({ onDelete }: { onDelete: () => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+
+  return (
+    <div className="menu-wrap" ref={ref}>
+      <button
+        className="secondary icon"
+        aria-label="More actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <MoreHorizontal />
+      </button>
+      {open && (
+        <div className="menu" role="menu">
+          <button
+            role="menuitem"
+            className="danger-text"
+            onClick={() => {
+              setOpen(false)
+              onDelete()
+            }}
+          >
+            <Trash2 /> Delete session
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 function PlanPage() {
   const { planId } = useParams() // The ":planId" part of the URL /plans/:planId.
@@ -15,6 +63,8 @@ function PlanPage() {
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
+  const onStatus = useCallback((status: SaveStatus) => setSaveStatus(status), [])
   const navigate = useNavigate()
   const showToast = useToast()
   const { reloadTeams } = useTeams()
@@ -48,7 +98,6 @@ function PlanPage() {
   if (error && !plan) {
     return (
       <div className="empty-page">
-        <span className="empty-icon">🔍</span>
         <h2>We couldn't find that session</h2>
         <p className="muted">{error}</p>
         <Link to="/teams" className="button">
@@ -61,38 +110,49 @@ function PlanPage() {
 
   return (
     <>
-      <Link to={`/teams/${plan.team.id}`} className="back">
-        ← {plan.team.name} sessions
-      </Link>
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <Link to="/teams">Teams</Link>
+        <ChevronRight />
+        <Link to={`/teams/${plan.team.id}`}>{plan.team.name}</Link>
+        <ChevronRight />
+        <span aria-current="page">Session</span>
+      </nav>
 
-      <header className="hero">
-        <DateTile date={plan.date} />
-        <div className="hero-text">
-          <p className="eyebrow">{plan.team.name}</p>
+      <header className="page-head">
+        <div className="page-head-text">
           <h1>{plan.title}</h1>
-          {plan.focus && <p className="goal-chip">🎯 {plan.focus}</p>}
-          <div className="meta">
-            <span>🗓 {formatDate(plan.date)}</span>
-            <span>
-              🕕 {formatTime(plan.start_time)}–{formatTime(plan.end_time)} · {formatMinutes(plan.duration_minutes)}
+          <div className="meta-line">
+            <span className="meta-item">
+              <Calendar /> {formatDate(plan.date)}
             </span>
-            {plan.location && <span>📍 {plan.location}</span>}
+            <span className="meta-item">
+              <Clock /> {formatTime(plan.start_time)}–{formatTime(plan.end_time)} · {formatMinutes(plan.duration_minutes)}
+            </span>
+            {plan.location && (
+              <span className="meta-item">
+                <MapPin /> {plan.location}
+              </span>
+            )}
+            {plan.focus && (
+              <span className="meta-item">
+                <Target /> {plan.focus}
+              </span>
+            )}
           </div>
           {plan.notes && <p className="notes">{plan.notes}</p>}
         </div>
-        <div className="hero-actions">
+        <div className="page-head-actions">
+          <SaveStatusText status={saveStatus} />
           <button className="secondary" onClick={() => setEditing(true)}>
             Edit details
           </button>
-          <button className="ghost danger-text" onClick={() => setConfirmingDelete(true)}>
-            Delete
-          </button>
+          <MoreActions onDelete={() => setConfirmingDelete(true)} />
         </div>
       </header>
 
       {error && <p className="error">{error}</p>}
 
-      <SlotEditor plan={plan} onSaved={setPlan} />
+      <SlotEditor plan={plan} onSaved={setPlan} onStatus={onStatus} />
 
       {editing && (
         <Modal title="Edit session details" onClose={() => setEditing(false)}>

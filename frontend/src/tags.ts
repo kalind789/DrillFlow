@@ -36,3 +36,17 @@ export function ageWithFormat(value: AgeGroup): string {
 
 // What the app calls each staff role.
 export const roleLabel = (role: 'head_coach' | 'coach') => (role === 'head_coach' ? 'Head coach' : 'Coach')
+
+// "U9–U12" for a drill tagged U9–U10 and U11–U12; "All ages" is handled by the caller (isForAllAges).
+export function ageRange(ageGroups: AgeGroup[]): string {
+  const picked = AGE_GROUPS.filter((age) => ageGroups.includes(age.value))
+  if (picked.length === 0) return ''
+  const start = picked[0].label.split('–')[0]
+  const end = picked[picked.length - 1].label.split('–').pop()
+  return start === end ? start : `${start}–${end}`
+}
+
+// The "Setup: ..." paragraph of a drill idea's description, or '' for a drill written another way.
+export function setupLine(description: string): string {
+  return /^Setup:\s*(.+?)(?:\n\n|$)/s.exec(description)?.[1].trim() ?? ''
+}

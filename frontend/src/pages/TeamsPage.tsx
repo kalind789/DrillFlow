@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Plus, Users } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { createTeam, deleteTeam, updateTeam, type Team, type TeamFields } from '../api'
 import Modal from '../components/Modal'
 import TeamForm from '../components/TeamForm'
-import { teamColor } from '../colors'
 import { teamInitial } from '../format'
 import { ageWithFormat } from '../tags'
 import { useTeams } from '../teamContext'
@@ -17,15 +17,30 @@ type Dialog =
 
 function TeamsPage() {
   const { teams, reloadTeams, error } = useTeams()
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  // The sidebar's "New team" link is /teams?new, which opens the create window.
+  const [params, setParams] = useSearchParams()
+  const [dialog, setDialog] = useState<Dialog | null>(() => (params.has('new') ? { kind: 'create' } : null))
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const navigate = useNavigate()
   const showToast = useToast()
 
+  const wantsNew = params.has('new')
+  const [seenNew, setSeenNew] = useState(wantsNew)
+  if (wantsNew !== seenNew) {
+    // The sidebar link was clicked while this page was already open.
+    setSeenNew(wantsNew)
+    if (wantsNew) setDialog({ kind: 'create' })
+  }
+
+  function closeDialog() {
+    setDialog(null)
+    if (params.has('new')) setParams({}, { replace: true })
+  }
+
   async function handleCreate(fields: TeamFields) {
     const team = await createTeam(fields)
     await reloadTeams()
-    setDialog(null)
+    closeDialog()
     showToast({ message: `Created ${team.name}` })
     navigate(`/teams/${team.id}`)
   }
@@ -50,12 +65,14 @@ function TeamsPage() {
 
   return (
     <>
-      <div className="page-header">
-        <div>
+      <div className="page-head">
+        <div className="page-head-text">
           <h1>Teams</h1>
-          <p className="muted">Each team has its own sessions. For a new year, just make a new team.</p>
+          <p className="intro">Each team has its own sessions. For a new year, just make a new team.</p>
         </div>
-        <button onClick={() => setDialog({ kind: 'create' })}>+ New team</button>
+        <button onClick={() => setDialog({ kind: 'create' })}>
+          <Plus /> New team
+        </button>
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -63,10 +80,9 @@ function TeamsPage() {
 
       {teams?.length === 0 && (
         <div className="empty-page">
-          <span className="empty-icon">🛡️</span>
           <h2>Create your first team</h2>
           <p className="muted">Session plans belong to a team, like “U12 Eagles 2027”.</p>
-          <button onClick={() => setDialog({ kind: 'create' })}>+ New team</button>
+          <button onClick={() => setDialog({ kind: 'create' })}>New team</button>
         </div>
       )}
 
@@ -75,7 +91,7 @@ function TeamsPage() {
           {teams.map((team) => (
             <li key={team.id} className="team-card">
               <button className="team-card-main" onClick={() => navigate(`/teams/${team.id}`)}>
-                <span className="team-badge" style={{ background: teamColor(team.id) }} aria-hidden="true">
+                <span className="team-badge large" aria-hidden="true">
                   {teamInitial(team.name)}
                 </span>
                 <span className="team-card-text">
@@ -84,7 +100,9 @@ function TeamsPage() {
                     {team.age_group ? ageWithFormat(team.age_group) : 'No age group yet'} · {team.plan_count}{' '}
                     {team.plan_count === 1 ? 'session' : 'sessions'}
                   </small>
-                  <small className="staff-line">👥 {team.members.map((m) => m.name || m.email).join(', ')}</small>
+                  <small className="staff-line">
+                    <Users /> {team.members.map((m) => m.name || m.email).join(', ')}
+                  </small>
                 </span>
               </button>
               {/* Only the head coach can change or delete the team. */}
@@ -112,8 +130,8 @@ function TeamsPage() {
       )}
 
       {dialog?.kind === 'create' && (
-        <Modal title="New team" onClose={() => setDialog(null)}>
-          <TeamForm submitLabel="Create team" onSubmit={handleCreate} onCancel={() => setDialog(null)} />
+        <Modal title="New team" onClose={closeDialog}>
+          <TeamForm submitLabel="Create team" onSubmit={handleCreate} onCancel={closeDialog} />
         </Modal>
       )}
 

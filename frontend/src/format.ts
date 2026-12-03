@@ -42,3 +42,26 @@ export function teamInitial(name: string): string {
   const word = words.find((w) => !/^(u\d+|\d+)$/i.test(w)) ?? words[0] ?? '?'
   return word.charAt(0).toUpperCase()
 }
+
+// "2026-11-03" → "Tue, Nov 3"
+export function formatDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  })
+}
+
+// "18:00:00" → 1080 (minutes since midnight)
+export function toMinutes(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+// 1095 → "6:15". A 12-hour clock without AM/PM, for the compact times on the plan page.
+export function clock(minutesSinceMidnight: number): string {
+  const total = ((minutesSinceMidnight % 1440) + 1440) % 1440
+  const hours = Math.floor(total / 60) % 12 || 12
+  return `${hours}:${String(total % 60).padStart(2, '0')}`
+}

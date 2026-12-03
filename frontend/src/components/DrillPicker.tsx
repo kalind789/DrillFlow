@@ -1,22 +1,29 @@
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Drill, DrillSuggestions } from '../api'
-import { drillColor } from '../colors'
+import { GOALS, ageLabel, goalLabel, type AgeGroup, type Goal } from '../tags'
 import DrillOrigin from './DrillOrigin'
-import { GOALS, type Goal } from '../tags'
+import { GoalDot } from './GoalDot'
+import SearchInput from './SearchInput'
 
 type Props = {
   teamName: string
+  ageGroup: AgeGroup | null
   teamDrills: Drill[]
   suggestions: DrillSuggestions | null
   usedCounts: Map<number, number> // drill id → how many times it's already in this plan.
   onAdd: (drill: Drill) => void
+  onAddIdea: (idea: Drill) => void // Copies the idea into the team's drills, then adds it to the plan.
   onCreate: () => void
 }
 
-// The "Add drills" panel next to a session plan: what the team has used before, then the team's library
-// (drills its coaches made, and ideas they added from the drill ideas page).
-function DrillPicker({ teamName, teamDrills, suggestions, usedCounts, onAdd, onCreate }: Props) {
+type View = 'team' | 'ideas'
+
+// The "Add drills" panel next to a session plan. "Team drills" are what the team has used before and its own
+// library; "Drill ideas" are suggestions for the team's age group, which get copied into the team when added.
+function DrillPicker({ teamName, ageGroup, teamDrills, suggestions, usedCounts, onAdd, onAddIdea, onCreate }: Props) {
+  const [view, setView] = useState<View>('team')
   const [search, setSearch] = useState('')
   const [goal, setGoal] = useState<Goal | ''>('') // '' = every goal.
   const query = search.trim().toLowerCase()
@@ -30,27 +37,38 @@ function DrillPicker({ teamName, teamDrills, suggestions, usedCounts, onAdd, onC
     return result
   }
   const timesUsed = new Map(suggestions?.used_before.map((drill) => [drill.id, drill.times_used]))
-  const sections = [
-    { title: 'Used before', drills: section(suggestions?.used_before ?? []) },
-    { title: `${teamName}'s drills`, drills: section(teamDrills) },
-  ].filter((s) => s.drills.length > 0)
+  const sections =
+    view === 'team'
+      ? [
+          { title: 'Used before', drills: section(suggestions?.used_before ?? []) },
+          { title: `${teamName}'s drills`, drills: section(teamDrills) },
+        ]
+      : [
+          {
+            title: ageGroup ? `Suggested for ${ageLabel(ageGroup)}` : 'Suggested',
+            drills: section(suggestions?.recommended ?? []),
+          },
+        ]
+  const shown = sections.filter((s) => s.drills.length > 0)
 
   return (
     <aside className="panel picker">
       <div className="panel-header">
         <h2>Add drills</h2>
-        <button className="soft small" onClick={onCreate}>
-          + New drill
+        <button className="secondary small" onClick={onCreate}>
+          <Plus /> New drill
+        </button>
+      </div>
+      <div className="segmented wide" role="group" aria-label="Where to pick drills from">
+        <button className={view === 'team' ? 'active' : ''} onClick={() => setView('team')}>
+          Team drills
+        </button>
+        <button className={view === 'ideas' ? 'active' : ''} onClick={() => setView('ideas')}>
+          Drill ideas
         </button>
       </div>
       <div className="picker-filters">
-        <input
-          type="search"
-          className="search"
-          placeholder="Search drills"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <SearchInput value={search} onChange={setSearch} placeholder="Search drills" />
         <select value={goal} onChange={(e) => setGoal(e.target.value as Goal | '')} aria-label="Works on">
           <option value="">All goals</option>
           {GOALS.map((g) => (
@@ -61,9 +79,9 @@ function DrillPicker({ teamName, teamDrills, suggestions, usedCounts, onAdd, onC
         </select>
       </div>
       <div className="picker-sections">
-        {sections.map(({ title, drills }) => (
+        {shown.map(({ title, drills }) => (
           <section key={title}>
-            <h3 className="picker-section-title">{title}</h3>
+            <h3 className="section-label picker-section-title">{title}</h3>
             <ul className="picker-list">
               {drills.map((drill) => (
                 <li key={drill.id}>
@@ -71,7 +89,7 @@ function DrillPicker({ teamName, teamDrills, suggestions, usedCounts, onAdd, onC
                     drill={drill}
                     inPlan={usedCounts.get(drill.id) ?? 0}
                     timesUsed={timesUsed.get(drill.id)}
-                    onAdd={() => onAdd(drill)}
+                    onAdd={() => (view === 'team' ? onAdd(drill) : onAddIdea(drill))}
                   />
                 </li>
               ))}
@@ -79,16 +97,18 @@ function DrillPicker({ teamName, teamDrills, suggestions, usedCounts, onAdd, onC
           </section>
         ))}
       </div>
-      {sections.length === 0 && (
+      {shown.length === 0 && (
         <p className="hint">
-          No drill matches.{' '}
-          <button className="link" onClick={onCreate}>
-            Create a new one
-          </button>
+          {view === 'team' ? 'No drill matches. ' : 'No ideas match. '}
+          {view === 'team' && (
+            <button className="link" onClick={onCreate}>
+              Create a new one
+            </button>
+          )}
         </p>
       )}
       <p className="hint">
-        Looking for more? Add some from the <Link to="/ideas">drill ideas</Link>.
+        Looking for more? Browse all the <Link to="/ideas">drill ideas</Link>.
       </p>
     </aside>
   )
@@ -98,7 +118,9 @@ type ItemProps = { drill: Drill; inPlan: number; timesUsed?: number; onAdd: () =
 
 function PickerItem({ drill, inPlan, timesUsed, onAdd }: ItemProps) {
   const [open, setOpen] = useState(false) // Show the drill's description?
-  const note = timesUsed ? `Used in ${timesUsed} ${timesUsed === 1 ? 'session' : 'sessions'}` : drill.objective
+  const note = timesUsed
+    ? `Used in ${timesUsed} ${timesUsed === 1 ? 'session' : 'sessions'}`
+    : [drill.goals[0] && goalLabel(drill.goals[0]), drill.objective].filter(Boolean).join(' · ')
   return (
     <div className="picker-item">
       <button
@@ -107,20 +129,21 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd }: ItemProps) {
         aria-expanded={open}
         title={`${drill.name} details`}
       >
-        <span className="dot" style={{ background: drillColor(drill.id) }} />
+        <GoalDot drill={drill} />
         <span className="picker-text">
           <strong>{drill.name}</strong>
           {note && <small>{note}</small>}
+          <DrillOrigin drill={drill} />
         </span>
-        {inPlan > 0 && <span className="pill">{inPlan === 1 ? 'In plan' : `${inPlan}× in plan`}</span>}
       </button>
+      {inPlan > 0 && <span className="in-plan">{inPlan === 1 ? 'In plan' : `${inPlan}× in plan`}</span>}
+      {/* Still shown for a drill that's in the plan: the same drill can run twice. */}
       <button className="picker-plus-btn" onClick={onAdd} aria-label={`Add ${drill.name}`} title={`Add ${drill.name}`}>
-        +
+        <Plus />
       </button>
       {open && (
         <>
           <p className="slot-description">{drill.description || 'No description yet.'}</p>
-          <DrillOrigin drill={drill} />
         </>
       )}
     </div>

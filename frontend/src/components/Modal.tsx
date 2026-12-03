@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 
 type Props = {
@@ -26,7 +27,7 @@ function Modal({ title, onClose, children }: Props) {
         <div className="modal-header">
           <h2>{title}</h2>
           <button className="ghost icon" onClick={onClose} aria-label="Close">
-            ✕
+            <X />
           </button>
         </div>
         {children}
