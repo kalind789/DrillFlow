@@ -115,58 +115,60 @@ function NextPractice({ summary }: { summary: PlanSummary }) {
   const legend = [...GOALS.map((g) => g.value), null].filter((goal) => perGoal.has(goal))
 
   return (
-    <section className="panel next-panel" aria-label="Next practice">
-      <div className="next-head">
-        <div>
-          <p className="section-label">Next practice</p>
-          <h2>{summary.title}</h2>
+    <section className="next-panel" aria-label="Next practice">
+      <div className="next-label">
+        <h2>Next practice</h2>
+      </div>
+      <div className="next-body">
+        <div className="next-head">
+          <h3>{summary.title}</h3>
+          <Link to={`/teams/${summary.team.id}/sessions/${summary.id}`} className="button secondary small">
+            Open plan
+          </Link>
         </div>
-        <Link to={`/teams/${summary.team.id}/sessions/${summary.id}`} className="button secondary">
-          Open plan
-        </Link>
-      </div>
-      <div className="meta-line">
-        <span className="meta-item">
-          <Calendar /> {formatDay(summary.date)}
-        </span>
-        <span className="meta-item">
-          <Clock /> {formatTime(summary.start_time)}–{formatTime(summary.end_time)}
-        </span>
-        {summary.location && (
+        <div className="meta-line">
           <span className="meta-item">
-            <MapPin /> {summary.location}
+            <Calendar /> {formatDay(summary.date)}
           </span>
-        )}
-        {summary.focus && (
           <span className="meta-item">
-            <Target /> {summary.focus}
+            <Clock /> {formatTime(summary.start_time)}–{formatTime(summary.end_time)}
           </span>
+          {summary.location && (
+            <span className="meta-item">
+              <MapPin /> {summary.location}
+            </span>
+          )}
+          {summary.focus && (
+            <span className="meta-item">
+              <Target /> {summary.focus}
+            </span>
+          )}
+        </div>
+        {plan && plan.slots.length > 0 ? (
+          <>
+            <Timeline
+              size="small"
+              sessionMinutes={summary.duration_minutes}
+              segments={plan.slots.map((slot, i) => ({
+                key: i,
+                color: drillColor(slot.drill),
+                name: slot.drill.name,
+                minutes: slot.minutes,
+              }))}
+            />
+            <ul className="legend" aria-label="Minutes by goal">
+              {legend.map((goal) => (
+                <li key={goal ?? 'none'}>
+                  {goal ? <GoalDot goal={goal} /> : <GoalDot drill={{ goals: [] }} />}
+                  {goal ? goalLabel(goal) : 'No goal'} · {perGoal.get(goal)} min
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          plan && <p className="warning-text">Not planned yet</p>
         )}
       </div>
-      {plan && plan.slots.length > 0 ? (
-        <>
-          <Timeline
-            size="small"
-            sessionMinutes={summary.duration_minutes}
-            segments={plan.slots.map((slot, i) => ({
-              key: i,
-              color: drillColor(slot.drill),
-              name: slot.drill.name,
-              minutes: slot.minutes,
-            }))}
-          />
-          <ul className="legend" aria-label="Minutes by goal">
-            {legend.map((goal) => (
-              <li key={goal ?? 'none'}>
-                {goal ? <GoalDot goal={goal} /> : <GoalDot drill={{ goals: [] }} />}
-                {goal ? goalLabel(goal) : 'No goal'} · {perGoal.get(goal)} min
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        plan && <p className="warning-text">Not planned yet</p>
-      )}
     </section>
   )
 }
