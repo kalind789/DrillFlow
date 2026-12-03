@@ -1,3 +1,4 @@
+import { GripVertical, Minus, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   closestCenter,
@@ -17,6 +18,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
+  copyDrillToTeam,
   createTeamDrill,
   getDrillSuggestions,
   listTeamDrills,
@@ -28,7 +30,9 @@ import {
   type SlotEntry,
 } from '../api'
 import { drillColor } from '../colors'
-import { formatMinutes } from '../format'
+import { clock, toMinutes } from '../format'
+import { DrillGoal } from './GoalDot'
+import type { SaveStatus } from './SaveStatus'
 import DrillForm from './DrillForm'
 import DrillPicker from './DrillPicker'
 import Modal from './Modal'
@@ -48,14 +52,13 @@ const toRows = (plan: Plan): Row[] =>
 const isValidMinutes = (minutes: string) => Number.isInteger(Number(minutes)) && Number(minutes) > 0
 const toEntries = (rows: Row[]): SlotEntry[] => rows.map((r) => ({ drill_id: r.drill.id, minutes: Number(r.minutes) }))
 
-type SaveStatus = 'saved' | 'saving' | 'invalid' | 'error'
-
 type Props = {
   plan: Plan
   onSaved: (plan: Plan) => void
+  onStatus: (status: SaveStatus) => void // Tells the page header whether the list is saved.
 }
 
-function SlotEditor({ plan, onSaved }: Props) {
+function SlotEditor({ plan, onSaved, onStatus }: Props) {
   const [rows, setRows] = useState(() => toRows(plan))
   const [teamDrills, setTeamDrills] = useState<Drill[]>([])
   const [suggestions, setSuggestions] = useState<DrillSuggestions | null>(null)
@@ -89,6 +92,10 @@ function SlotEditor({ plan, onSaved }: Props) {
       : saveError
         ? 'error'
         : 'saving'
+
+  useEffect(() => {
+    onStatus(status)
+  }, [status, onStatus])
 
   // Changes waiting for the timer. If the coach leaves the page first, they're saved on the way out.
   const pendingRef = useRef<SlotEntry[] | null>(null)
@@ -144,6 +151,20 @@ function SlotEditor({ plan, onSaved }: Props) {
     setFocusKey(key)
   }
 
+  // A drill idea can't go straight into a plan: it's copied into the team's drills first.
+  async function addIdea(idea: Drill) {
+    try {
+      const copy = await copyDrillToTeam(teamId, idea.id)
+      setTeamDrills((current) => [...current, copy].sort((a, b) => a.name.localeCompare(b.name)))
+      setSuggestions((current) =>
+        current && { ...current, recommended: current.recommended.filter((drill) => drill.id !== idea.id) },
+      )
+      add(copy)
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+
   async function createAndAdd(fields: DrillFields) {
     // Saved to the team's drills right away. If it fails, DrillForm shows why.
     const drill = await createTeamDrill(teamId, fields)
@@ -172,6 +193,12 @@ function SlotEditor({ plan, onSaved }: Props) {
 
   const plannedMinutes = rows.reduce((total, row) => total + (Number(row.minutes) || 0), 0)
   const leftOver = plan.duration_minutes - plannedMinutes
+  const startMinutes = toMinutes(plan.start_time)
+  const endMinutes = toMinutes(plan.end_time)
+  // Each row starts when the one before it ends.
+  const starts = rows.map((_, i) =>
+    rows.slice(0, i).reduce((total, row) => total + (Number(row.minutes) || 0), startMinutes),
+  )
   const usedCounts = useMemo(() => {
     const counts = new Map<number, number>()
     for (const row of rows) counts.set(row.drill.id, (counts.get(row.drill.id) ?? 0) + 1)
@@ -182,21 +209,19 @@ function SlotEditor({ plan, onSaved }: Props) {
     <div className="editor">
       <section className="panel session">
         <div className="panel-header">
-          <div>
-            <h2>Session flow</h2>
-            <p className={leftOver < 0 ? 'time-summary over' : 'time-summary'}>
-              <strong>{formatMinutes(plannedMinutes)}</strong> of {formatMinutes(plan.duration_minutes)}
-              {leftOver > 0 && ` · ${formatMinutes(leftOver)} free`}
-              {leftOver < 0 && ` · ${formatMinutes(-leftOver)} over`}
-            </p>
-          </div>
-          <SaveBadge status={status} />
+          <h2>Session plan</h2>
+          <p className={leftOver < 0 ? 'time-summary over' : 'time-summary'}>
+            <strong>{plannedMinutes}</strong> of {plan.duration_minutes} min planned
+            {leftOver > 0 && ` · ${leftOver} min free`}
+            {leftOver < 0 && ` · ${-leftOver} min over`}
+          </p>
         </div>
 
         <Timeline
+          startTime={plan.start_time}
           segments={rows.map((row) => ({
             key: row.key,
-            drillId: row.drill.id,
+            color: drillColor(row.drill),
             name: row.drill.name,
             minutes: Number(row.minutes) || 0,
           }))}
@@ -205,39 +230,62 @@ function SlotEditor({ plan, onSaved }: Props) {
 
         {rows.length === 0 ? (
           <div className="empty-flow">
-            <span className="empty-icon">📋</span>
-            <p>
-              <strong>No drills yet</strong>
-            </p>
+            <h3>No drills yet</h3>
             <p className="muted">Pick drills from the panel to build the session.</p>
+            <button className="secondary" onClick={() => setCreating(true)}>
+              New drill
+            </button>
           </div>
         ) : (
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <SortableContext items={rows.map((row) => row.key)} strategy={verticalListSortingStrategy}>
-              <ol className="slots">
-                {rows.map((row, index) => (
-                  <SlotRow
-                    key={row.key}
-                    row={row}
-                    number={index + 1}
-                    autoFocus={row.key === focusKey}
-                    onMinutes={(minutes) => setMinutes(row.key, minutes)}
-                    onRemove={() => remove(row.key)}
-                  />
-                ))}
-              </ol>
-            </SortableContext>
-          </DndContext>
+          <>
+            <div className="slots-head section-label" aria-hidden="true">
+              <span />
+              <span>Start time</span>
+              <span>Drill</span>
+              <span>Goal</span>
+              <span>Minutes</span>
+              <span />
+            </div>
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <SortableContext items={rows.map((row) => row.key)} strategy={verticalListSortingStrategy}>
+                <ol className="slots">
+                  {rows.map((row, index) => (
+                    <SlotRow
+                      key={row.key}
+                      row={row}
+                      start={clock(starts[index])}
+                      autoFocus={row.key === focusKey}
+                      onMinutes={(minutes) => setMinutes(row.key, minutes)}
+                      onRemove={() => remove(row.key)}
+                    />
+                  ))}
+                </ol>
+              </SortableContext>
+            </DndContext>
+            <div className="slot-end">
+              <span className="slot-time">{clock(startMinutes + plannedMinutes)}</span>
+              <p className={leftOver < 0 ? 'warning-text' : undefined}>
+                End of drills ·{' '}
+                {leftOver < 0
+                  ? `Runs ${-leftOver} min past ${clock(endMinutes)}`
+                  : leftOver === 0
+                    ? `Ends right at ${clock(endMinutes)}`
+                    : `${leftOver} min left before ${clock(endMinutes)}`}
+              </p>
+            </div>
+          </>
         )}
         {(error || saveError) && <p className="error">{error || saveError}</p>}
       </section>
 
       <DrillPicker
         teamName={plan.team.name}
+        ageGroup={plan.team.age_group}
         teamDrills={teamDrills}
         suggestions={suggestions}
         usedCounts={usedCounts}
         onAdd={(drill) => add(drill)}
+        onAddIdea={addIdea}
         onCreate={() => setCreating(true)}
       />
 
@@ -263,20 +311,15 @@ function SlotEditor({ plan, onSaved }: Props) {
   )
 }
 
-function SaveBadge({ status }: { status: SaveStatus }) {
-  const text = { saved: '✓ Saved', saving: 'Saving…', invalid: 'Fix minutes to save', error: 'Not saved' }[status]
-  return <span className={`save-badge ${status}`}>{text}</span>
-}
-
 type SlotRowProps = {
   row: Row
-  number: number
+  start: string
   autoFocus: boolean
   onMinutes: (minutes: string) => void
   onRemove: () => void
 }
 
-function SlotRow({ row, number, autoFocus, onMinutes, onRemove }: SlotRowProps) {
+function SlotRow({ row, start, autoFocus, onMinutes, onRemove }: SlotRowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: row.key,
   })
@@ -301,7 +344,7 @@ function SlotRow({ row, number, autoFocus, onMinutes, onRemove }: SlotRowProps) 
     <li
       ref={setNodeRef}
       className={isDragging ? 'slot dragging' : 'slot'}
-      style={{ transform: CSS.Transform.toString(transform), transition, borderLeftColor: drillColor(row.drill.id) }}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <button
         ref={setActivatorNodeRef}
@@ -310,22 +353,27 @@ function SlotRow({ row, number, autoFocus, onMinutes, onRemove }: SlotRowProps) 
         {...attributes}
         {...listeners}
       >
-        ⠿
+        <GripVertical />
       </button>
-      <span className="slot-number">{number}</span>
+      <span className="slot-time">{start}</span>
       <div className="slot-drill">
         <button className="slot-name" onClick={() => setOpen(!open)} aria-expanded={open}>
           {row.drill.name}
           {row.drill.archived && <span className="pill">Archived</span>}
         </button>
-        {row.drill.objective && <p className="muted small-text">{row.drill.objective}</p>}
+        {!open && (row.drill.description || row.drill.objective) && (
+          <p className="slot-desc">{row.drill.description || row.drill.objective}</p>
+        )}
         {open && (
           <p className="slot-description">{row.drill.description || "No description yet. Add one on the team's Drills tab."}</p>
         )}
       </div>
+      <span className="slot-goal">
+        <DrillGoal drill={row.drill} />
+      </span>
       <div className={valid ? 'stepper' : 'stepper invalid'}>
         <button onClick={() => onMinutes(String(down))} aria-label="Less time" disabled={current <= 1}>
-          −
+          <Minus />
         </button>
         <input
           ref={inputRef}
@@ -337,11 +385,11 @@ function SlotRow({ row, number, autoFocus, onMinutes, onRemove }: SlotRowProps) 
         />
         <span className="stepper-unit">min</span>
         <button onClick={() => onMinutes(String(up))} aria-label="More time">
-          +
+          <Plus />
         </button>
       </div>
       <button className="ghost icon remove" onClick={onRemove} aria-label={`Remove ${row.drill.name}`}>
-        ✕
+        <X />
       </button>
     </li>
   )
