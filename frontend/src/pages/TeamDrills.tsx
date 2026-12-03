@@ -130,13 +130,13 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
                 {drill.name}
                 {drill.archived && <span className="pill">Archived</span>}
               </h3>
+              <DrillOrigin drill={drill} />
               {drill.objective && (
                 <p className="goal-line">
                   <Target /> {drill.objective}
                 </p>
               )}
               <DrillTags drill={drill} />
-              <DrillOrigin drill={drill} />
               <p className="drill-card-description">{drill.description || 'No description yet.'}</p>
             </button>
             <div className="drill-card-actions">

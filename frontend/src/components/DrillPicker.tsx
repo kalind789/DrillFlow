@@ -133,6 +133,7 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd }: ItemProps) {
         <span className="picker-text">
           <strong>{drill.name}</strong>
           {note && <small>{note}</small>}
+          <DrillOrigin drill={drill} />
         </span>
       </button>
       {inPlan > 0 && <span className="in-plan">{inPlan === 1 ? 'In plan' : `${inPlan}× in plan`}</span>}
@@ -143,7 +144,6 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd }: ItemProps) {
       {open && (
         <>
           <p className="slot-description">{drill.description || 'No description yet.'}</p>
-          <DrillOrigin drill={drill} />
         </>
       )}
     </div>

@@ -148,11 +148,11 @@ function IdeasPage() {
           return (
             <li key={idea.id} className="drill-card">
               <button className="drill-card-main" onClick={() => setOpen(idea)} title="Read the full drill">
-                <DrillTags drill={idea} showAges={false} />
                 <h3>{idea.name}</h3>
+                <DrillOrigin drill={idea} />
+                <DrillTags drill={idea} showAges={false} />
                 {idea.objective && <p className="goal-line">{idea.objective}</p>}
                 {setup && <p className="setup-line">Setup · {setup}</p>}
-                <DrillOrigin drill={idea} />
               </button>
               <div className="drill-card-footer">
                 <span className="age-range">
