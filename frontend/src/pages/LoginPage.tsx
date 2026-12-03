@@ -62,7 +62,7 @@ function LoginPage() {
 
   return (
     <div className="welcome">
-      <span className="empty-icon">⚽</span>
+      <img src="/favicon.svg" alt="" className="brand-mark" width={36} height={36} />
       <h1>{signingUp ? 'Create your account' : 'Welcome back'}</h1>
       <p className="muted">Plan practices drill by drill, for every team you coach.</p>
       <div className="panel">

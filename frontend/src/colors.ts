@@ -1,9 +1,17 @@
-// Each drill gets its own color, picked from its id, so it looks the same on every page.
-const DRILL_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#14b8a6']
+import type { Goal } from './tags'
 
-export function drillColor(drillId: number): string {
-  return DRILL_COLORS[drillId % DRILL_COLORS.length]
+// A drill's color comes from its first goal tag, so the same goal looks the same on every page.
+export const GOAL_COLORS: Record<Goal, string> = {
+  'warm-up': '#6B7480',
+  possession: '#1F6B46',
+  attacking: '#2F5D9E',
+  finishing: '#9A4F1F',
+  defending: '#5B4B8A',
+  transition: '#2E6B75',
 }
 
-// Teams use the same palette, so each team keeps one color in the header and on the Teams page.
-export const teamColor = drillColor
+const NO_GOAL_COLOR = '#8B919A' // A drill with no goal tag yet.
+
+export const goalColor = (goal: Goal | undefined): string => (goal ? GOAL_COLORS[goal] : NO_GOAL_COLOR)
+
+export const drillColor = (drill: { goals: Goal[] }): string => goalColor(drill.goals[0])

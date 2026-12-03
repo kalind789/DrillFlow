@@ -34,7 +34,6 @@ function JoinPage() {
   if (error && !invite) {
     return (
       <div className="empty-page">
-        <span className="empty-icon">🔗</span>
         <h2>This invite doesn't work</h2>
         <p className="muted">{error}</p>
         <Link to="/teams" className="button">
@@ -47,7 +46,6 @@ function JoinPage() {
 
   return (
     <div className="welcome">
-      <span className="empty-icon">🤝</span>
       <h1>Join {invite.team_name}</h1>
       <p className="muted">
         {invite.head_coach || 'The head coach'} invited you to coach
