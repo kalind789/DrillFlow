@@ -45,15 +45,15 @@ body {
 }
 
 /* On a computer, everything (text, blocks, icons) scales up together, because sizes are in rem. */
-@media (min-width: 1000px) {
+@media (min-width: 1400px) {
   html {
-    font-size: 18px;
+    font-size: 17px;
   }
 }
 
 @media (min-width: 1600px) {
   html {
-    font-size: 20px;
+    font-size: 18px;
   }
 }
 
@@ -1110,8 +1110,35 @@ main.centered {
   align-items: start;
 }
 
-/* The panels sit side by side only on a wide screen; otherwise the plan gets the full width first. */
+/* The drill panel stays beside the plan. On a smaller computer screen both get a bit tighter. */
 @media (max-width: 1599px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: 1rem;
+  }
+
+  .slots-head,
+  .slot,
+  .slot-end {
+    gap: 0.5rem;
+  }
+
+  .slots-head,
+  .slot {
+    grid-template-columns: 1.5rem 3.75rem minmax(0, 1fr) 6.5rem 7.5rem 1.75rem;
+  }
+
+  .slot-end {
+    grid-template-columns: 1.5rem 3.75rem minmax(0, 1fr);
+  }
+
+  .stepper {
+    width: 7.5rem;
+  }
+}
+
+/* Only a narrow window puts the drill panel under the plan. */
+@media (max-width: 1099px) {
   .editor {
     grid-template-columns: 1fr;
   }
@@ -1381,7 +1408,7 @@ main.centered {
 }
 
 .picker .search-field {
-  min-width: 0;
+  min-width: 9rem;
 }
 
 .picker .panel-header {
@@ -1390,6 +1417,7 @@ main.centered {
 
 .picker-filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
