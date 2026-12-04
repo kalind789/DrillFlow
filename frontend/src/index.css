@@ -47,13 +47,13 @@ body {
 /* On a computer, everything (text, blocks, icons) scales up together, because sizes are in rem. */
 @media (min-width: 1400px) {
   html {
-    font-size: 18px;
+    font-size: 17px;
   }
 }
 
 @media (min-width: 1600px) {
   html {
-    font-size: 20px;
+    font-size: 18px;
   }
 }
 
