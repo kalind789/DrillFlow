@@ -23,12 +23,14 @@ import {
   getDrillSuggestions,
   listTeamDrills,
   setPlanDrills,
+  updateDrill,
   type Drill,
   type DrillFields,
   type DrillSuggestions,
   type Plan,
   type SlotEntry,
 } from '../api'
+import { useToast } from '../toast'
 import { drillColor } from '../colors'
 import { clock, toMinutes } from '../format'
 import { DrillGoal } from './GoalDot'
@@ -59,11 +61,13 @@ type Props = {
 }
 
 function SlotEditor({ plan, onSaved, onStatus }: Props) {
+  const showToast = useToast()
   const [rows, setRows] = useState(() => toRows(plan))
   const [teamDrills, setTeamDrills] = useState<Drill[]>([])
   const [suggestions, setSuggestions] = useState<DrillSuggestions | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<Drill | null>(null) // The drill open in the edit window.
   const [createdMinutes, setCreatedMinutes] = useState('')
   const [focusKey, setFocusKey] = useState<number | null>(null) // The row whose minutes box gets focus.
 
@@ -174,6 +178,21 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
     setCreatedMinutes('')
   }
 
+  // Saves an edited drill, then swaps the new version in everywhere this page shows it.
+  async function saveEdit(fields: DrillFields) {
+    if (!editing) return
+    const saved = await updateDrill(editing.id, fields)
+    const swap = <T extends Drill>(drill: T): T => (drill.id === saved.id ? { ...drill, ...saved } : drill)
+    setRows((current) => current.map((row) => ({ ...row, drill: swap(row.drill) })))
+    setTeamDrills((current) => current.map(swap).sort((a, b) => a.name.localeCompare(b.name)))
+    setSuggestions((current) => current && { ...current, used_before: current.used_before.map(swap) })
+    setEditing(null)
+    showToast({ message: 'Drill saved. Every session using it is updated.' })
+  }
+
+  // Only the team's own drills can be edited (ideas and other teams' drills are read-only).
+  const canEdit = (drill: Drill) => drill.team_id === teamId
+
   // --- Drag and drop ---
   const sensors = useSensors(
     // Only start dragging after the pointer moves 4px, so a plain click on the handle isn't a drag.
@@ -257,6 +276,7 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
                       autoFocus={row.key === focusKey}
                       onMinutes={(minutes) => setMinutes(row.key, minutes)}
                       onRemove={() => remove(row.key)}
+                      onEdit={canEdit(row.drill) ? () => setEditing(row.drill) : undefined}
                     />
                   ))}
                 </ol>
@@ -287,7 +307,26 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
         onAdd={(drill) => add(drill)}
         onAddIdea={addIdea}
         onCreate={() => setCreating(true)}
+        canEdit={canEdit}
+        onEdit={setEditing}
       />
+
+      {editing && (
+        <Modal title="Edit drill" onClose={() => setEditing(null)}>
+          <DrillForm
+            initial={{
+              name: editing.name,
+              objective: editing.objective,
+              description: editing.description,
+              age_groups: editing.age_groups,
+              goals: editing.goals,
+            }}
+            submitLabel="Save changes"
+            onSubmit={saveEdit}
+            onCancel={() => setEditing(null)}
+          />
+        </Modal>
+      )}
 
       {creating && (
         <Modal title="New drill" onClose={() => setCreating(false)}>
@@ -317,9 +356,10 @@ type SlotRowProps = {
   autoFocus: boolean
   onMinutes: (minutes: string) => void
   onRemove: () => void
+  onEdit?: () => void // Missing for drills this team can't edit.
 }
 
-function SlotRow({ row, start, autoFocus, onMinutes, onRemove }: SlotRowProps) {
+function SlotRow({ row, start, autoFocus, onMinutes, onRemove, onEdit }: SlotRowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: row.key,
   })
@@ -365,7 +405,14 @@ function SlotRow({ row, start, autoFocus, onMinutes, onRemove }: SlotRowProps) {
           <p className="slot-desc">{row.drill.description || row.drill.objective}</p>
         )}
         {open && (
-          <p className="slot-description">{row.drill.description || "No description yet. Add one on the team's Drills tab."}</p>
+          <>
+            <p className="slot-description">{row.drill.description || 'No description yet.'}</p>
+            {onEdit && (
+              <button className="link" onClick={onEdit}>
+                Edit drill
+              </button>
+            )}
+          </>
         )}
       </div>
       <span className="slot-goal">

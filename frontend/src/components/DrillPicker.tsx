@@ -16,13 +16,15 @@ type Props = {
   onAdd: (drill: Drill) => void
   onAddIdea: (idea: Drill) => void // Copies the idea into the team's drills, then adds it to the plan.
   onCreate: () => void
+  canEdit: (drill: Drill) => boolean // Ideas and other teams' drills are read-only.
+  onEdit: (drill: Drill) => void
 }
 
 type View = 'team' | 'ideas'
 
 // The "Add drills" panel next to a session plan. "Team drills" are what the team has used before and its own
 // library; "Drill ideas" are suggestions for the team's age group, which get copied into the team when added.
-function DrillPicker({ teamName, ageGroup, teamDrills, suggestions, usedCounts, onAdd, onAddIdea, onCreate }: Props) {
+function DrillPicker({ teamName, ageGroup, teamDrills, suggestions, usedCounts, onAdd, onAddIdea, onCreate, canEdit, onEdit }: Props) {
   const [view, setView] = useState<View>('team')
   const [search, setSearch] = useState('')
   const [goal, setGoal] = useState<Goal | ''>('') // '' = every goal.
@@ -89,6 +91,7 @@ function DrillPicker({ teamName, ageGroup, teamDrills, suggestions, usedCounts, 
                     drill={drill}
                     inPlan={usedCounts.get(drill.id) ?? 0}
                     timesUsed={timesUsed.get(drill.id)}
+                    onEdit={canEdit(drill) ? () => onEdit(drill) : undefined}
                     onAdd={() => (view === 'team' ? onAdd(drill) : onAddIdea(drill))}
                   />
                 </li>
@@ -114,9 +117,9 @@ function DrillPicker({ teamName, ageGroup, teamDrills, suggestions, usedCounts, 
   )
 }
 
-type ItemProps = { drill: Drill; inPlan: number; timesUsed?: number; onAdd: () => void }
+type ItemProps = { drill: Drill; inPlan: number; timesUsed?: number; onAdd: () => void; onEdit?: () => void }
 
-function PickerItem({ drill, inPlan, timesUsed, onAdd }: ItemProps) {
+function PickerItem({ drill, inPlan, timesUsed, onAdd, onEdit }: ItemProps) {
   const [open, setOpen] = useState(false) // Show the drill's description?
   const note = timesUsed
     ? `Used in ${timesUsed} ${timesUsed === 1 ? 'session' : 'sessions'}`
@@ -144,6 +147,11 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd }: ItemProps) {
       {open && (
         <>
           <p className="slot-description">{drill.description || 'No description yet.'}</p>
+          {onEdit && (
+            <button className="link" onClick={onEdit}>
+              Edit drill
+            </button>
+          )}
         </>
       )}
     </div>
