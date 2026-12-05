@@ -16,3 +16,4 @@ Terms from each step, one file per step. Add your own notes under each one, in y
 12. [Team drills, tags and drill ideas](12-team-drills-and-ideas.md)
 13. [Coaching staff and invite links](13-staff-and-invites.md)
 14. [Deployment](14-deployment.md)
+- [Mobile drawer, editing from a plan, PDF export](mobile-drawer-and-pdf.md) — drawer, media query, print stylesheet

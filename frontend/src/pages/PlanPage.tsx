@@ -1,17 +1,18 @@
-import { Calendar, ChevronRight, Clock, MapPin, MoreHorizontal, Target, Trash2 } from 'lucide-react'
+import { Calendar, FileDown, ChevronRight, Clock, MapPin, MoreHorizontal, Target, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { deletePlan, getPlan, updatePlan, type Plan, type PlanFields } from '../api'
 import Modal from '../components/Modal'
 import PlanForm from '../components/PlanForm'
+import PrintSheet from '../components/PrintSheet'
 import SaveStatusText, { type SaveStatus } from '../components/SaveStatus'
 import SlotEditor from '../components/SlotEditor'
 import { useTeams } from '../teamContext'
 import { useToast } from '../toast'
 import { formatDate, formatMinutes, formatTime, toTimeInput } from '../format'
 
-// The "More actions" icon button and the small menu under it. For now it only holds Delete.
-function MoreActions({ onDelete }: { onDelete: () => void }) {
+// The "More actions" icon button and the small menu under it: Export PDF and Delete.
+function MoreActions({ onDelete, onExport, canExport }: { onDelete: () => void; onExport: () => void; canExport: boolean }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -41,6 +42,17 @@ function MoreActions({ onDelete }: { onDelete: () => void }) {
       </button>
       {open && (
         <div className="menu" role="menu">
+          <button
+            role="menuitem"
+            disabled={!canExport}
+            title={canExport ? undefined : 'Wait for the changes to save first'}
+            onClick={() => {
+              setOpen(false)
+              onExport()
+            }}
+          >
+            <FileDown /> Export PDF
+          </button>
           <button
             role="menuitem"
             className="danger-text"
@@ -95,6 +107,15 @@ function PlanPage() {
     }
   }
 
+  // The browser's print dialog has "Save as PDF" (and Share on phones). The page title becomes the file name.
+  function exportPdf() {
+    if (!plan) return
+    const title = document.title
+    document.title = `${plan.team.name} - ${plan.title} - ${plan.date}`
+    window.print()
+    document.title = title
+  }
+
   if (error && !plan) {
     return (
       <div className="empty-page">
@@ -146,12 +167,13 @@ function PlanPage() {
           <button className="secondary" onClick={() => setEditing(true)}>
             Edit details
           </button>
-          <MoreActions onDelete={() => setConfirmingDelete(true)} />
+          <MoreActions onDelete={() => setConfirmingDelete(true)} onExport={exportPdf} canExport={saveStatus === 'saved'} />
         </div>
       </header>
 
       {error && <p className="error">{error}</p>}
 
+      <PrintSheet plan={plan} />
       <SlotEditor plan={plan} onSaved={setPlan} onStatus={onStatus} />
 
       {editing && (

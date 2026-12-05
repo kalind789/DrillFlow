@@ -186,6 +186,7 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
     setRows((current) => current.map((row) => ({ ...row, drill: swap(row.drill) })))
     setTeamDrills((current) => current.map(swap).sort((a, b) => a.name.localeCompare(b.name)))
     setSuggestions((current) => current && { ...current, used_before: current.used_before.map(swap) })
+    onSaved({ ...plan, slots: plan.slots.map((slot) => ({ ...slot, drill: swap(slot.drill) })) }) // Keeps the page's copy (and its PDF) current.
     setEditing(null)
     showToast({ message: 'Drill saved. Every session using it is updated.' })
   }
