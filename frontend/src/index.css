@@ -571,16 +571,53 @@ main.centered {
   padding: 1.75rem 2.5rem 6rem;
 }
 
+/* Phone-only pieces; the media query below turns them on. */
+.topbar,
+.drawer-backdrop {
+  display: none;
+}
+
 @media (max-width: 800px) {
   .app {
     grid-template-columns: 1fr;
   }
 
-  .sidebar {
-    position: static;
-    height: auto;
-    border-right: none;
+  .topbar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--sidebar);
     border-bottom: var(--bw) solid var(--border);
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(18rem, 85vw);
+    height: 100dvh;
+    transform: translateX(-100%);
+    transition: transform 0.2s;
+  }
+
+  .sidebar.open {
+    transform: none;
+  }
+
+  .sidebar .brand {
+    display: none;
+  }
+
+  .drawer-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(0 0 0 / 0.4);
   }
 
   .app main,
