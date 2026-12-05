@@ -571,16 +571,53 @@ main.centered {
   padding: 1.75rem 2.5rem 6rem;
 }
 
+/* Phone-only pieces; the media query below turns them on. */
+.topbar,
+.drawer-backdrop {
+  display: none;
+}
+
 @media (max-width: 800px) {
   .app {
     grid-template-columns: 1fr;
   }
 
-  .sidebar {
-    position: static;
-    height: auto;
-    border-right: none;
+  .topbar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--sidebar);
     border-bottom: var(--bw) solid var(--border);
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(18rem, 85vw);
+    height: 100dvh;
+    transform: translateX(-100%);
+    transition: transform 0.2s;
+  }
+
+  .sidebar.open {
+    transform: none;
+  }
+
+  .sidebar .brand {
+    display: none;
+  }
+
+  .drawer-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(0 0 0 / 0.4);
   }
 
   .app main,
@@ -2066,5 +2103,84 @@ label .hint {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ============================================================
+   Print / "Export PDF": only the plain .print-sheet is shown
+   ============================================================ */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  .sidebar,
+  .topbar,
+  .drawer-backdrop,
+  .breadcrumb,
+  .page-head,
+  .editor,
+  .toast,
+  dialog {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .app {
+    display: block;
+  }
+
+  .app main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .print-sheet {
+    display: block;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  .print-sheet h1 {
+    font-size: 20pt;
+    margin: 0 0 4pt;
+  }
+
+  .print-sheet h2 {
+    font-size: 14pt;
+    margin: 14pt 0 6pt;
+  }
+
+  .print-sheet h3 {
+    font-size: 12pt;
+    margin: 0 0 2pt;
+  }
+
+  .print-sheet p {
+    margin: 0 0 4pt;
+  }
+
+  .print-sheet ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .print-drill {
+    break-inside: avoid;
+    padding: 6pt 0;
+    border-top: 0.5pt solid #999;
+  }
+
+  .print-notes {
+    white-space: pre-wrap;
   }
 }

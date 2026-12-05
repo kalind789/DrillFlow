@@ -183,3 +183,18 @@ def test_display_name_comes_from_the_login():
     assert display_name({"user_metadata": {"full_name": "Alice Smith"}, "email": "a@x.com"}) == "Alice Smith"
     assert display_name({"user_metadata": {"name": "Bob"}, "email": "b@x.com"}) == "Bob"
     assert display_name({"user_metadata": {}, "email": "carla.diaz@x.com"}) == "carla.diaz"  # No name given.
+
+
+def test_an_edited_drill_shows_up_in_the_plan_for_every_coach(client, login_as):
+    team = create_team(client)
+    plan = client.post("/session-plans", json={**PLAN, "team_id": team["id"]}).json()
+    drill = client.post(f"/teams/{team['id']}/drills", json={"name": "Rondo"}).json()
+    client.put(f"/session-plans/{plan['id']}/drills", json={"drills": [{"drill_id": drill["id"], "minutes": 15}]})
+
+    # The coach who made it edits it, then a teammate edits it again.
+    assert client.patch(f"/drills/{drill['id']}", json={"name": "Rondo 5v2"}).status_code == 200
+    join_as(client, login_as, BOB, invite(client, team))
+    assert client.patch(f"/drills/{drill['id']}", json={"name": "Rondo 6v3"}).status_code == 200
+
+    slots = client.get(f"/session-plans/{plan['id']}").json()["slots"]
+    assert [s["drill"]["name"] for s in slots] == ["Rondo 6v3"]
