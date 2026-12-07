@@ -14,7 +14,7 @@ A practice planner for soccer coaches: teams, each with session plans that put d
 
 ## Backend layout
 
-- `app/settings.py`: loads `backend/.env` and holds every setting: `DATABASE_URL` (+ `normalize_url`), `FRONTEND_ORIGIN`, `SUPABASE_URL`.
+- `app/settings.py`: loads `backend/.env` and holds every setting: `DATABASE_URL` (+ `normalize_url`), `FRONTEND_ORIGINS` (from `FRONTEND_ORIGIN`, comma-separated), `SUPABASE_URL`.
 - `app/database.py`: engine, `Base`, `get_db`, and the `DbSession` type for endpoints.
 - `app/auth.py`: `get_current_user` verifies the Supabase access token (`Authorization: Bearer`) against the project's public JWKS keys (ES256; asymmetric algorithms only; audience `authenticated`, issuer `<SUPABASE_URL>/auth/v1`). `CurrentUser` is the endpoint shortcut. `User.name` comes from the token's `user_metadata.full_name` (Google, or our sign-up form), else the start of the email. No secret is needed in the backend.
 - `app/models.py`: SQLAlchemy tables plus the domain rules: `Drill`, `Team`, `TeamMember` (a team's staff: `head_coach` or `coach`, with name and email copied from the login), `SessionPlan`, `SessionDrill` (an ordered link table, repeats allowed), and the tag lists `AGE_GROUPS` and `GOALS` (also in `schemas.py` as `Literal`s and in `frontend/src/tags.ts`; keep all three in sync). Rules raise custom exceptions and know nothing about HTTP.
@@ -36,7 +36,7 @@ A practice planner for soccer coaches: teams, each with session plans that put d
 - `src/toast.ts`: `useToast()` hook and context. `src/teamContext.ts`: `useTeams()`. `src/tags.ts`: age group and goal values, labels, `isForAllAges`. `src/colors.ts`: a drill's color comes from its first goal tag (`GOAL_COLORS`). `src/format.ts`: display helpers.
 - `src/index.css`: all styles, a calm product-tool look: warm off-white light theme, Inter (Google Fonts, loaded in `index.html`), no shadows, 6px/10px radii, one green accent used only for primary buttons, links and the saved check. Design tokens are CSS variables on `:root`. Icons are `lucide-react` (sized in CSS, no emoji).
 - The UI labels drill `objective` and plan `focus` as "Goal". The user chose to keep the field names and only relabel them.
-- The backend's CORS allows only `FRONTEND_ORIGIN` (default `http://localhost:5173`), so open the app at `localhost`, not `127.0.0.1`.
+- The backend's CORS allows only the addresses in `FRONTEND_ORIGIN` (default `http://localhost:5173`), so open the app at `localhost`, not `127.0.0.1`.
 
 ## Domain rules
 
@@ -60,7 +60,7 @@ A practice planner for soccer coaches: teams, each with session plans that put d
 
 CI (`.github/workflows/ci.yml`, GitHub Actions) runs on every push to `main` and every pull request: backend `uv sync --frozen` + `uv run pytest`, frontend `npm ci` + `npm run lint` + `npm run build`. It needs no secrets. Keep it green.
 
-Hosting (both redeploy on every push to `main`): the backend is on Render, set up by `render.yaml`. It runs on the free plan in the virginia region. The build runs `uv sync --frozen --no-dev` and then `alembic upgrade head`, because free services have no pre-deploy command. The start command is `fastapi run`, and the health check is `/health`. Its secrets are set in the Render dashboard. The frontend is on Vercel, with root directory `frontend`. Its `VITE_*` variables are set in the Vercel dashboard and are baked in at build time, so change them, then redeploy. `frontend/vercel.json` rewrites every path to `index.html`. Supabase Auth → URL Configuration must list the Vercel address: it is the Site URL, and `<vercel>/**` is one of the Redirect URLs.
+Hosting (both redeploy on every push to `main`): the backend is on Render, set up by `render.yaml`. It runs on the free plan in the virginia region. The build runs `uv sync --frozen --no-dev` and then `alembic upgrade head`, because free services have no pre-deploy command. The start command is `fastapi run`, and the health check is `/health`. Its secrets are set in the Render dashboard. The frontend is on Vercel, with root directory `frontend`. Its `VITE_*` variables are set in the Vercel dashboard and are baked in at build time, so change them, then redeploy. `frontend/vercel.json` rewrites every path to `index.html`. The live address is `https://www.drillflowsoccer.com` (the bare domain redirects to `www`). It must be in Render's `FRONTEND_ORIGIN`, and in Supabase Auth → URL Configuration as the Site URL, with `https://www.drillflowsoccer.com/**` as a Redirect URL.
 
 Frontend (from `frontend/`): `npm run dev`, then open http://localhost:5173 (the backend must be running too). `npm run build` type-checks and builds.
 
