@@ -854,6 +854,7 @@ main.centered {
 }
 
 .table-panel {
+  position: relative; /* Keeps the hidden "Open" label inside the scroll box, so it can't widen the page. */
   overflow-x: auto;
   border: var(--bw) solid var(--border);
   border-radius: var(--radius);
@@ -977,7 +978,7 @@ main.centered {
 }
 
 /* Phones: no room for six columns, so each table row is stacked: date, session, how much is planned. */
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .plan-table {
     min-width: 0;
   }
@@ -2159,6 +2160,10 @@ label .hint {
   }
 }
 
+.sheet-footer {
+  margin-top: 0.75rem;
+}
+
 /* ============================================================
    Phones: comfortable to tap, nothing cut off
    ============================================================ */
@@ -2193,16 +2198,6 @@ label .hint {
     height: 2.75rem;
   }
 
-  button.link,
-  .link-button,
-  .slot-name,
-  .picker-item-main,
-  .drill-card-main,
-  .stepper button,
-  .stepper input {
-    min-height: 0;
-  }
-
   .nav-item,
   .tabs a {
     min-height: 2.75rem;
@@ -2219,6 +2214,14 @@ label .hint {
 
   .stepper button {
     width: 2.75rem;
+  }
+
+  .stepper input {
+    align-self: stretch; /* Tapping anywhere in the box's height starts typing. */
+  }
+
+  .slot-name {
+    padding: 0.625rem 0;
   }
 
   /* Long drill names wrap instead of ending in "…". */
@@ -2246,7 +2249,11 @@ label .hint {
     border-radius: 0;
   }
 
+  /* The body fills the window: a tap on the bare <dialog> counts as "outside" and would close it. */
   .sheet .modal-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
     padding: 0.75rem 1rem 0;
   }
 
@@ -2267,7 +2274,7 @@ label .hint {
     bottom: 0;
     display: grid;
     gap: 0.5rem;
-    margin-top: 0.75rem;
+    margin-top: auto; /* At the bottom, even when the list is short. */
     padding: 0.75rem 0;
     border-top: var(--bw) solid var(--border);
     background: var(--surface);

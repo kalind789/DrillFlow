@@ -323,18 +323,21 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
         {(error || saveError) && <p className="error">{error || saveError}</p>}
       </section>
 
-      {!isPhone && picker(<h2>Add drills</h2>)}
+      {!isPhone && !picking && picker(<h2>Add drills</h2>)}
       {isPhone && (
         <button className="add-drills-button" onClick={() => setPicking(true)}>
           <Plus /> Add drills
         </button>
       )}
-      {isPhone && picking && (
+      {/* Not tied to isPhone: turning the phone sideways must not remount this window, or it would
+          reopen on top of a "New drill" window and hide what the coach typed. */}
+      {picking && (
         <Modal title="Add drills" className="sheet" onClose={() => setPicking(false)}>
           {picker(timeSummary)}
           <div className="sheet-footer">
             {/* The page behind is covered, so a failed add or save has to show here too. */}
             {(error || saveError) && <p className="error">{error || saveError}</p>}
+            {!allValid && <p className="warning-text">Not saving: a drill in the plan has no minutes.</p>}
             <button onClick={() => setPicking(false)}>Done</button>
           </div>
         </Modal>

@@ -23,7 +23,7 @@ function SessionPreview({ plan, onExport, onClose }: Props) {
       <PrintSheet plan={plan} summary={summary} />
       <div className="sheet-footer">
         <button onClick={onExport}>
-          <FileDown /> Save as PDF
+          <FileDown /> Save full PDF
         </button>
       </div>
     </Modal>
