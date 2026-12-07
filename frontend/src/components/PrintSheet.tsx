@@ -2,9 +2,10 @@ import type { Plan } from '../api'
 import { clock, formatDate, formatMinutes, formatTime, toMinutes } from '../format'
 import { ageLabel, goalLabel } from '../tags'
 
-// A plain, black-on-white copy of the session. Hidden on screen; "Export PDF" prints the page and
-// the print stylesheet (index.css) hides everything else, so this is what ends up in the PDF.
-function PrintSheet({ plan }: { plan: Plan }) {
+// A plain, black-on-white copy of the session. "Export PDF" prints the page and the print stylesheet
+// (index.css) hides everything else, so this is what ends up in the PDF. The preview shows it on screen too.
+// `summary` leaves out the notes and each drill's details: just times, names and minutes.
+function PrintSheet({ plan, summary = false }: { plan: Plan; summary?: boolean }) {
   const planned = plan.slots.reduce((total, slot) => total + slot.minutes, 0)
   // Each drill starts when the one before it ends.
   const starts = plan.slots.map((_, i) =>
@@ -28,7 +29,7 @@ function PrintSheet({ plan }: { plan: Plan }) {
           <strong>Goal:</strong> {plan.focus}
         </p>
       )}
-      {plan.notes && <p className="print-notes">{plan.notes}</p>}
+      {!summary && plan.notes && <p className="print-notes">{plan.notes}</p>}
 
       <h2>Drills</h2>
       {plan.slots.length === 0 && <p>No drills planned yet.</p>}
@@ -38,13 +39,13 @@ function PrintSheet({ plan }: { plan: Plan }) {
             <h3>
               {starts[i]} · {slot.drill.name} · {slot.minutes} min
             </h3>
-            {slot.drill.goals.length > 0 && <p>{slot.drill.goals.map(goalLabel).join(', ')}</p>}
-            {slot.drill.objective && (
+            {!summary && slot.drill.goals.length > 0 && <p>{slot.drill.goals.map(goalLabel).join(', ')}</p>}
+            {!summary && slot.drill.objective && (
               <p>
                 <strong>Goal:</strong> {slot.drill.objective}
               </p>
             )}
-            {slot.drill.description && <p className="print-notes">{slot.drill.description}</p>}
+            {!summary && slot.drill.description && <p className="print-notes">{slot.drill.description}</p>}
           </li>
         ))}
       </ol>

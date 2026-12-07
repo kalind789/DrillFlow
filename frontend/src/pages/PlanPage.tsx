@@ -1,4 +1,4 @@
-import { Calendar, FileDown, ChevronRight, Clock, MapPin, MoreHorizontal, Target, Trash2 } from 'lucide-react'
+import { Calendar, ChevronRight, Clock, Eye, FileDown, MapPin, MoreHorizontal, Target, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { deletePlan, getPlan, updatePlan, type Plan, type PlanFields } from '../api'
@@ -6,6 +6,7 @@ import Modal from '../components/Modal'
 import PlanForm from '../components/PlanForm'
 import PrintSheet from '../components/PrintSheet'
 import SaveStatusText, { type SaveStatus } from '../components/SaveStatus'
+import SessionPreview from '../components/SessionPreview'
 import SlotEditor from '../components/SlotEditor'
 import { useTeams } from '../teamContext'
 import { useToast } from '../toast'
@@ -74,6 +75,7 @@ function PlanPage() {
   const [plan, setPlan] = useState<Plan | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
   const onStatus = useCallback((status: SaveStatus) => setSaveStatus(status), [])
@@ -167,6 +169,14 @@ function PlanPage() {
           <button className="secondary" onClick={() => setEditing(true)}>
             Edit details
           </button>
+          <button
+            className="secondary"
+            onClick={() => setPreviewing(true)}
+            disabled={saveStatus !== 'saved'}
+            title={saveStatus === 'saved' ? undefined : 'Wait for the changes to save first'}
+          >
+            <Eye /> Preview
+          </button>
           <MoreActions onDelete={() => setConfirmingDelete(true)} onExport={exportPdf} canExport={saveStatus === 'saved'} />
         </div>
       </header>
@@ -175,6 +185,8 @@ function PlanPage() {
 
       <PrintSheet plan={plan} />
       <SlotEditor plan={plan} onSaved={setPlan} onStatus={onStatus} />
+
+      {previewing && <SessionPreview plan={plan} onExport={exportPdf} onClose={() => setPreviewing(false)} />}
 
       {editing && (
         <Modal title="Edit session details" onClose={() => setEditing(false)}>

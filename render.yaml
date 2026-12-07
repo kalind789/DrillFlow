@@ -20,5 +20,5 @@ services:
         sync: false
       - key: SUPABASE_URL
         sync: false
-      - key: FRONTEND_ORIGIN # The Vercel address, e.g. https://soccer-app.vercel.app
+      - key: FRONTEND_ORIGIN # The site's addresses, comma-separated, e.g. https://www.drillflowsoccer.com
         sync: false

@@ -1,5 +1,5 @@
 import { GripVertical, Minus, Plus, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   closestCenter,
   DndContext,
@@ -31,6 +31,7 @@ import {
   type SlotEntry,
 } from '../api'
 import { useToast } from '../toast'
+import { useIsPhone } from '../useIsPhone'
 import { drillColor } from '../colors'
 import { clock, toMinutes } from '../format'
 import { DrillGoal } from './GoalDot'
@@ -70,6 +71,8 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
   const [editing, setEditing] = useState<Drill | null>(null) // The drill open in the edit window.
   const [createdMinutes, setCreatedMinutes] = useState('')
   const [focusKey, setFocusKey] = useState<number | null>(null) // The row whose minutes box gets focus.
+  const isPhone = useIsPhone()
+  const [picking, setPicking] = useState(false) // Phones: is the "Add drills" window open?
 
   const teamId = plan.team.id
   useEffect(() => {
@@ -152,7 +155,8 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
   function add(drill: Drill, minutes = START_MINUTES) {
     const key = nextKey++
     setRows((current) => [...current, { key, drill, minutes }])
-    setFocusKey(key)
+    // On a phone, focusing the new row would open the keyboard and pull the coach away from the drill list.
+    if (!isPhone) setFocusKey(key)
   }
 
   // A drill idea can't go straight into a plan: it's copied into the team's drills first.
@@ -219,22 +223,42 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
   const starts = rows.map((_, i) =>
     rows.slice(0, i).reduce((total, row) => total + (Number(row.minutes) || 0), startMinutes),
   )
+  const timeSummary = (
+    <p className={leftOver < 0 ? 'time-summary over' : 'time-summary'}>
+      <strong>{plannedMinutes}</strong> of {plan.duration_minutes} min planned
+      {leftOver > 0 && ` · ${leftOver} min free`}
+      {leftOver < 0 && ` · ${-leftOver} min over`}
+    </p>
+  )
   const usedCounts = useMemo(() => {
     const counts = new Map<number, number>()
     for (const row of rows) counts.set(row.drill.id, (counts.get(row.drill.id) ?? 0) + 1)
     return counts
   }, [rows])
 
+  // Beside the plan on a computer; in its own full-screen window on a phone.
+  const picker = (heading: ReactNode) => (
+    <DrillPicker
+      heading={heading}
+      teamName={plan.team.name}
+      ageGroup={plan.team.age_group}
+      teamDrills={teamDrills}
+      suggestions={suggestions}
+      usedCounts={usedCounts}
+      onAdd={(drill) => add(drill)}
+      onAddIdea={addIdea}
+      onCreate={() => setCreating(true)}
+      canEdit={canEdit}
+      onEdit={setEditing}
+    />
+  )
+
   return (
     <div className="editor">
       <section className="panel session">
         <div className="panel-header">
           <h2>Session plan</h2>
-          <p className={leftOver < 0 ? 'time-summary over' : 'time-summary'}>
-            <strong>{plannedMinutes}</strong> of {plan.duration_minutes} min planned
-            {leftOver > 0 && ` · ${leftOver} min free`}
-            {leftOver < 0 && ` · ${-leftOver} min over`}
-          </p>
+          {timeSummary}
         </div>
 
         <Timeline
@@ -251,7 +275,7 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
         {rows.length === 0 ? (
           <div className="empty-flow">
             <h3>No drills yet</h3>
-            <p className="muted">Pick drills from the panel to build the session.</p>
+            <p className="muted">Add drills to build the session.</p>
             <button className="secondary" onClick={() => setCreating(true)}>
               New drill
             </button>
@@ -299,18 +323,25 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
         {(error || saveError) && <p className="error">{error || saveError}</p>}
       </section>
 
-      <DrillPicker
-        teamName={plan.team.name}
-        ageGroup={plan.team.age_group}
-        teamDrills={teamDrills}
-        suggestions={suggestions}
-        usedCounts={usedCounts}
-        onAdd={(drill) => add(drill)}
-        onAddIdea={addIdea}
-        onCreate={() => setCreating(true)}
-        canEdit={canEdit}
-        onEdit={setEditing}
-      />
+      {!isPhone && !picking && picker(<h2>Add drills</h2>)}
+      {isPhone && (
+        <button className="add-drills-button" onClick={() => setPicking(true)}>
+          <Plus /> Add drills
+        </button>
+      )}
+      {/* Not tied to isPhone: turning the phone sideways must not remount this window, or it would
+          reopen on top of a "New drill" window and hide what the coach typed. */}
+      {picking && (
+        <Modal title="Add drills" className="sheet" onClose={() => setPicking(false)}>
+          {picker(timeSummary)}
+          <div className="sheet-footer">
+            {/* The page behind is covered, so a failed add or save has to show here too. */}
+            {(error || saveError) && <p className="error">{error || saveError}</p>}
+            {!allValid && <p className="warning-text">Not saving: a drill in the plan has no minutes.</p>}
+            <button onClick={() => setPicking(false)}>Done</button>
+          </div>
+        </Modal>
+      )}
 
       {editing && (
         <Modal title="Edit drill" onClose={() => setEditing(null)}>
