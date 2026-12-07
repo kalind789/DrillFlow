@@ -1,5 +1,6 @@
 import { GripVertical, Minus, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePostHog } from '@posthog/react'
 import {
   closestCenter,
   DndContext,
@@ -62,6 +63,7 @@ type Props = {
 
 function SlotEditor({ plan, onSaved, onStatus }: Props) {
   const showToast = useToast()
+  const posthog = usePostHog()
   const [rows, setRows] = useState(() => toRows(plan))
   const [teamDrills, setTeamDrills] = useState<Drill[]>([])
   const [suggestions, setSuggestions] = useState<DrillSuggestions | null>(null)
@@ -149,10 +151,11 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
     setRows((current) => current.filter((row) => row.key !== key))
   }
 
-  function add(drill: Drill, minutes = START_MINUTES) {
+  function add(drill: Drill, minutes = START_MINUTES, source: 'team_library' | 'drill_idea' | 'new_drill' = 'team_library') {
     const key = nextKey++
     setRows((current) => [...current, { key, drill, minutes }])
     setFocusKey(key)
+    posthog?.capture('session_drill_added', { source })
   }
 
   // A drill idea can't go straight into a plan: it's copied into the team's drills first.
@@ -163,7 +166,7 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
       setSuggestions((current) =>
         current && { ...current, recommended: current.recommended.filter((drill) => drill.id !== idea.id) },
       )
-      add(copy)
+      add(copy, START_MINUTES, 'drill_idea')
     } catch (err) {
       setError((err as Error).message)
     }
@@ -173,7 +176,7 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
     // Saved to the team's drills right away. If it fails, DrillForm shows why.
     const drill = await createTeamDrill(teamId, fields)
     setTeamDrills((current) => [...current, drill].sort((a, b) => a.name.localeCompare(b.name)))
-    add(drill, createdMinutes)
+    add(drill, createdMinutes, 'new_drill')
     setCreating(false)
     setCreatedMinutes('')
   }

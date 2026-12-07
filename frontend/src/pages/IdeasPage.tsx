@@ -1,5 +1,6 @@
 import { ChevronRight, Target } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { usePostHog } from '@posthog/react'
 import { copyDrillToTeam, listDrillLibrary, type Drill } from '../api'
 import DrillOrigin from '../components/DrillOrigin'
 import DrillTags from '../components/DrillTags'
@@ -20,6 +21,7 @@ function IdeasPage() {
   const [open, setOpen] = useState<Drill | null>(null)
   const { teams } = useTeams()
   const showToast = useToast()
+  const posthog = usePostHog()
   const [search, setSearch] = useState('')
   const [teamId, setTeamId] = useState<number | null>(null) // Which team to add to, if the coach has several.
   const [adding, setAdding] = useState(false)
@@ -32,6 +34,7 @@ function IdeasPage() {
     setAdding(true)
     try {
       const copy = await copyDrillToTeam(toTeamId, idea.id)
+      posthog?.capture('drill_added_to_team', { source: idea.team_id === null ? 'starter_library' : 'shared_library' })
       showToast({ message: `Added “${copy.name}” to your drills` })
       setOpen(null)
     } catch (err) {

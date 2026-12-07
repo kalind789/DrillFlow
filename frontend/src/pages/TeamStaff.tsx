@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePostHog } from '@posthog/react'
 import { useNavigate } from 'react-router'
 import {
   createInviteLink,
@@ -107,6 +108,7 @@ function InvitePanel({ team }: { team: Team }) {
   const [link, setLink] = useState<InviteLink | null | undefined>(undefined) // undefined = loading.
   const [error, setError] = useState<string | null>(null)
   const showToast = useToast()
+  const posthog = usePostHog()
 
   useEffect(() => {
     getInviteLink(team.id)
@@ -128,12 +130,14 @@ function InvitePanel({ team }: { team: Team }) {
   const makeLink = () =>
     run(async () => {
       setLink(await createInviteLink(team.id))
+      posthog?.capture('invite_link_created', { replaced_existing: Boolean(link) })
       showToast({ message: link ? 'New link made. The old one no longer works.' : 'Invite link ready to share' })
     })
 
   const turnOff = () =>
     run(async () => {
       await turnOffInviteLink(team.id)
+      posthog?.capture('invite_link_disabled')
       setLink(null)
       showToast({ message: 'Invite link turned off' })
     })
@@ -141,6 +145,7 @@ function InvitePanel({ team }: { team: Team }) {
   const copy = () =>
     run(async () => {
       await navigator.clipboard.writeText(url)
+      posthog?.capture('invite_link_copied')
       showToast({ message: 'Link copied. Paste it in a text or email to your coaches.' })
     })
 

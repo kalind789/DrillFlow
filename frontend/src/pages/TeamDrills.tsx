@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePostHog } from '@posthog/react'
 import { Plus, Target } from 'lucide-react'
 import { Link } from 'react-router'
 import {
@@ -29,6 +30,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
   // Bumping this number makes the effect below run again, which reloads the list.
   const [reloadCount, setReloadCount] = useState(0)
   const showToast = useToast()
+  const posthog = usePostHog()
 
   // Load the drills whenever the search, the toggle, or reloadCount changes.
   useEffect(() => {
@@ -57,6 +59,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
 
   async function handleCreate(fields: DrillFields) {
     const drill = await createTeamDrill(team.id, fields)
+    posthog?.capture('drill_created', { goal_count: fields.goals.length, age_group_count: fields.age_groups.length })
     setAdding(false)
     reload()
     showToast({ message: `Added “${drill.name}” to ${team.name}'s drills` })
@@ -65,6 +68,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
   async function handleUpdate(fields: DrillFields) {
     if (!editing) return
     await updateDrill(editing.id, fields)
+    posthog?.capture('drill_updated', { goal_count: fields.goals.length, age_group_count: fields.age_groups.length })
     setEditing(null)
     reload()
     showToast({ message: 'Drill saved. Every session using it is updated.' })
@@ -73,6 +77,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
   async function setArchived(drill: Drill, archived: boolean) {
     try {
       await (archived ? archiveDrill(drill.id) : unarchiveDrill(drill.id))
+      posthog?.capture(archived ? 'drill_archived' : 'drill_restored')
       reload()
       showToast({
         message: archived ? `Archived “${drill.name}”` : `Restored “${drill.name}”`,

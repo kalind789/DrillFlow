@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePostHog } from '@posthog/react'
 import { Plus, Users } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { createTeam, deleteTeam, updateTeam, type Team, type TeamFields } from '../api'
@@ -23,6 +24,7 @@ function TeamsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const navigate = useNavigate()
   const showToast = useToast()
+  const posthog = usePostHog()
 
   const wantsNew = params.has('new')
   const [seenNew, setSeenNew] = useState(wantsNew)
@@ -39,6 +41,7 @@ function TeamsPage() {
 
   async function handleCreate(fields: TeamFields) {
     const team = await createTeam(fields)
+    posthog?.capture('team_created', { age_group: fields.age_group })
     await reloadTeams()
     closeDialog()
     showToast({ message: `Created ${team.name}` })
@@ -47,6 +50,7 @@ function TeamsPage() {
 
   async function handleEdit(team: Team, fields: TeamFields) {
     await updateTeam(team.id, fields)
+    posthog?.capture('team_updated', { age_group: fields.age_group })
     await reloadTeams()
     setDialog(null)
     showToast({ message: 'Team saved' })
@@ -55,6 +59,7 @@ function TeamsPage() {
   async function handleDelete(team: Team) {
     try {
       await deleteTeam(team.id)
+      posthog?.capture('team_deleted', { session_count: team.plan_count })
       await reloadTeams()
       setDialog(null)
       showToast({ message: `Deleted ${team.name}` })

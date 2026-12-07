@@ -1,5 +1,6 @@
 import { Calendar, FileDown, ChevronRight, Clock, MapPin, MoreHorizontal, Target, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { usePostHog } from '@posthog/react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { deletePlan, getPlan, updatePlan, type Plan, type PlanFields } from '../api'
 import Modal from '../components/Modal'
@@ -79,6 +80,7 @@ function PlanPage() {
   const onStatus = useCallback((status: SaveStatus) => setSaveStatus(status), [])
   const navigate = useNavigate()
   const showToast = useToast()
+  const posthog = usePostHog()
   const { reloadTeams } = useTeams()
 
   useEffect(() => {
@@ -88,7 +90,13 @@ function PlanPage() {
   }, [planId])
 
   async function handleUpdate(fields: PlanFields) {
-    setPlan(await updatePlan(Number(planId), fields))
+    const updatedPlan = await updatePlan(Number(planId), fields)
+    setPlan(updatedPlan)
+    posthog?.capture('session_updated', {
+      has_focus: Boolean(fields.focus),
+      has_location: Boolean(fields.location),
+      duration_minutes: updatedPlan.duration_minutes,
+    })
     setEditing(false)
     void reloadTeams() // The plan may have moved to another team, so session counts change.
     showToast({ message: 'Session details saved' })
@@ -98,6 +106,7 @@ function PlanPage() {
     if (!plan) return
     try {
       await deletePlan(plan.id)
+      posthog?.capture('session_deleted', { drill_count: plan.drill_count })
       void reloadTeams()
       showToast({ message: `Deleted “${plan.title}”` })
       navigate(`/teams/${plan.team.id}`)
@@ -112,6 +121,7 @@ function PlanPage() {
     if (!plan) return
     const title = document.title
     document.title = `${plan.team.name} - ${plan.title} - ${plan.date}`
+    posthog?.capture('session_exported', { drill_count: plan.drill_count })
     window.print()
     document.title = title
   }
