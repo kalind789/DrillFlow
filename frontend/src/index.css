@@ -579,7 +579,8 @@ main.centered {
 
 @media (max-width: 800px) {
   .app {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a plain 1fr column grows to fit its widest child and widens the whole page. */
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .topbar {
@@ -973,6 +974,58 @@ main.centered {
 
 .progress-fill.over {
   background: var(--warning);
+}
+
+/* Phones: no room for six columns, so each table row is stacked: date, session, how much is planned. */
+@media (max-width: 640px) {
+  .plan-table {
+    min-width: 0;
+  }
+
+  .plan-table,
+  .plan-table tbody,
+  .plan-table tr,
+  .plan-table td {
+    display: block;
+  }
+
+  .plan-table thead,
+  .plan-table td:nth-child(3),
+  .plan-table td:nth-child(5),
+  .plan-table td:nth-child(6) {
+    display: none;
+  }
+
+  .plan-table tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .plan-table tr:last-child {
+    border-bottom: none;
+  }
+
+  .plan-table td {
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .plan-table td:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    align-items: baseline;
+    margin-bottom: 0.25rem;
+  }
+
+  .plan-table td:first-child .cell-title {
+    font-size: 0.8125rem;
+  }
+
+  .plan-table td:nth-child(4) {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+  }
 }
 
 /* ============================================================
@@ -1390,13 +1443,13 @@ main.centered {
   margin-top: 0.5rem;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .slots-head {
     display: none;
   }
 
   .slot {
-    grid-template-columns: 1.75rem 1fr auto 2rem;
+    grid-template-columns: 2.75rem 1fr auto 2.75rem;
     row-gap: 0.375rem;
   }
 
@@ -1577,7 +1630,7 @@ main.centered {
 
 .drill-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18.75rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(18.75rem, 100%), 1fr));
   gap: 1rem;
   margin: 0;
   padding: 0;
@@ -1779,7 +1832,7 @@ main.centered {
    ============================================================ */
 .team-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18.75rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(18.75rem, 100%), 1fr));
   gap: 1rem;
   margin: 0;
   padding: 0;
@@ -1922,7 +1975,7 @@ main.centered {
    ============================================================ */
 .modal {
   width: min(35rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem); /* dvh: the height not covered by a phone browser's toolbars. */
   padding: 0;
   border: var(--bw) solid var(--border);
   border-radius: var(--radius);
@@ -2103,6 +2156,83 @@ label .hint {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ============================================================
+   Phones: comfortable to tap, nothing cut off
+   ============================================================ */
+@media (max-width: 800px) {
+  /* iPhone Safari zooms in on any field with text under 16px. */
+  input,
+  select,
+  textarea,
+  .invite-link input {
+    font-size: 1rem;
+  }
+
+  /* About 44px: big enough for a thumb. */
+  button,
+  .button,
+  button.small,
+  button.chip,
+  .segmented button,
+  .menu button,
+  .auth-tabs button,
+  .toast-action,
+  input,
+  select {
+    min-height: 2.75rem;
+  }
+
+  button.icon,
+  .picker-plus-btn,
+  .drag-handle {
+    width: 2.75rem;
+    min-height: 2.75rem;
+    height: 2.75rem;
+  }
+
+  button.link,
+  .link-button,
+  .slot-name,
+  .picker-item-main,
+  .drill-card-main,
+  .stepper button,
+  .stepper input {
+    min-height: 0;
+  }
+
+  .nav-item,
+  .tabs a {
+    min-height: 2.75rem;
+  }
+
+  .search-field .lucide {
+    top: 0.875rem;
+  }
+
+  .stepper {
+    width: 10rem;
+    height: 2.75rem;
+  }
+
+  .stepper button {
+    width: 2.75rem;
+  }
+
+  /* Long drill names wrap instead of ending in "…". */
+  .slot-name,
+  .picker-text strong {
+    white-space: normal;
+  }
+
+  .filter-row .segmented {
+    flex-wrap: wrap;
+  }
+
+  .filter-row .segmented button {
+    flex: 1 0 auto;
   }
 }
 
