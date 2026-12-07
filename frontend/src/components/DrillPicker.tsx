@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Drill, DrillSuggestions } from '../api'
 import { GOALS, ageLabel, goalLabel, type AgeGroup, type Goal } from '../tags'
@@ -8,6 +8,7 @@ import { GoalDot } from './GoalDot'
 import SearchInput from './SearchInput'
 
 type Props = {
+  heading: ReactNode // What's at the top left: a title beside the plan, the minutes planned in the phone window.
   teamName: string
   ageGroup: AgeGroup | null
   teamDrills: Drill[]
@@ -24,7 +25,7 @@ type View = 'team' | 'ideas'
 
 // The "Add drills" panel next to a session plan. "Team drills" are what the team has used before and its own
 // library; "Drill ideas" are suggestions for the team's age group, which get copied into the team when added.
-function DrillPicker({ teamName, ageGroup, teamDrills, suggestions, usedCounts, onAdd, onAddIdea, onCreate, canEdit, onEdit }: Props) {
+function DrillPicker({ heading, teamName, ageGroup, teamDrills, suggestions, usedCounts, onAdd, onAddIdea, onCreate, canEdit, onEdit }: Props) {
   const [view, setView] = useState<View>('team')
   const [search, setSearch] = useState('')
   const [goal, setGoal] = useState<Goal | ''>('') // '' = every goal.
@@ -56,7 +57,7 @@ function DrillPicker({ teamName, ageGroup, teamDrills, suggestions, usedCounts, 
   return (
     <aside className="panel picker">
       <div className="panel-header">
-        <h2>Add drills</h2>
+        {heading}
         <button className="secondary small" onClick={onCreate}>
           <Plus /> New drill
         </button>

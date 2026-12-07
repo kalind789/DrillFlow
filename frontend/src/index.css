@@ -2234,6 +2234,57 @@ label .hint {
   .filter-row .segmented button {
     flex: 1 0 auto;
   }
+
+  /* A window that fills the screen: "Add drills" and the session preview. */
+  .modal.sheet {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .sheet .modal-body {
+    padding: 0.75rem 1rem 0;
+  }
+
+  /* Inside the window the picker needs no box of its own, and the whole window scrolls, not a box in it. */
+  .sheet .picker {
+    padding: 0;
+    border: none;
+  }
+
+  .sheet .picker-sections {
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Stays at the bottom of the window while the list scrolls. */
+  .sheet-footer {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding: 0.75rem 0;
+    border-top: var(--bw) solid var(--border);
+    background: var(--surface);
+  }
+
+  /* Always within reach, however long the plan is. */
+  button.add-drills-button {
+    position: fixed;
+    right: 1rem;
+    bottom: 0.75rem;
+    left: 1rem;
+    z-index: 20;
+  }
+
+  .toast-area {
+    bottom: 4.5rem;
+  }
 }
 
 /* ============================================================
