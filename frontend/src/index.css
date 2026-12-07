@@ -2288,10 +2288,53 @@ label .hint {
 }
 
 /* ============================================================
-   Print / "Export PDF": only the plain .print-sheet is shown
+   The session sheet: previewed on screen, and printed by "Export PDF"
    ============================================================ */
 .print-sheet {
-  display: none;
+  display: none; /* Shown in the preview window and on paper. */
+  font-size: 11pt;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.preview .print-sheet {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.print-sheet h1 {
+  font-size: 20pt;
+  margin: 0 0 4pt;
+}
+
+.print-sheet h2 {
+  font-size: 14pt;
+  margin: 14pt 0 6pt;
+}
+
+.print-sheet h3 {
+  font-size: 12pt;
+  margin: 0 0 2pt;
+}
+
+.print-sheet p {
+  margin: 0 0 4pt;
+}
+
+.print-sheet ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.print-drill {
+  break-inside: avoid;
+  padding: 6pt 0;
+  border-top: 0.5pt solid #999;
+}
+
+.print-notes {
+  white-space: pre-wrap;
 }
 
 @media print {
@@ -2326,42 +2369,5 @@ label .hint {
 
   .print-sheet {
     display: block;
-    font-size: 11pt;
-    line-height: 1.4;
-  }
-
-  .print-sheet h1 {
-    font-size: 20pt;
-    margin: 0 0 4pt;
-  }
-
-  .print-sheet h2 {
-    font-size: 14pt;
-    margin: 14pt 0 6pt;
-  }
-
-  .print-sheet h3 {
-    font-size: 12pt;
-    margin: 0 0 2pt;
-  }
-
-  .print-sheet p {
-    margin: 0 0 4pt;
-  }
-
-  .print-sheet ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .print-drill {
-    break-inside: avoid;
-    padding: 6pt 0;
-    border-top: 0.5pt solid #999;
-  }
-
-  .print-notes {
-    white-space: pre-wrap;
   }
 }

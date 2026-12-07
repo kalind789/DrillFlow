@@ -17,3 +17,4 @@ Terms from each step, one file per step. Add your own notes under each one, in y
 13. [Coaching staff and invite links](13-staff-and-invites.md)
 14. [Deployment](14-deployment.md)
 - [Mobile drawer, editing from a plan, PDF export](mobile-drawer-and-pdf.md) — drawer, media query, print stylesheet
+- [Phone layout, session preview, own domain](mobile-preview-and-domain.md) — grid overflow, tap targets, origins
