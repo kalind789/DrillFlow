@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePostHog } from '@posthog/react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { acceptInvite, previewInvite, type InvitePreview } from '../api'
 import { ageWithFormat } from '../tags'
@@ -12,6 +13,7 @@ function JoinPage() {
   const [joining, setJoining] = useState(false)
   const { reloadTeams } = useTeams()
   const navigate = useNavigate()
+  const posthog = usePostHog()
 
   useEffect(() => {
     previewInvite(token)
@@ -23,6 +25,7 @@ function JoinPage() {
     setJoining(true)
     try {
       const team = await acceptInvite(token)
+      posthog?.capture('team_joined', { age_group: team.age_group ?? 'unspecified' })
       await reloadTeams()
       navigate(`/teams/${team.id}`)
     } catch (err) {

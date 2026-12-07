@@ -1,5 +1,6 @@
 import { Calendar, ChevronRight, Clock, MapPin, Target } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { usePostHog } from '@posthog/react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { createPlan, getPlan, listPlans, type Plan, type PlanFields, type PlanSummary, type Team } from '../api'
 import { GoalDot } from '../components/GoalDot'
@@ -27,6 +28,7 @@ function TeamSessions({ team }: { team: Team }) {
   const adding = params.has('new')
   const setAdding = (open: boolean) => setParams(open ? { new: '' } : {}, { replace: true })
   const navigate = useNavigate()
+  const posthog = usePostHog()
   const teamId = team.id
 
   // Load the team's plans, again if the page switches to another team.
@@ -49,6 +51,11 @@ function TeamSessions({ team }: { team: Team }) {
 
   async function handleCreate(fields: PlanFields) {
     const plan = await createPlan(fields)
+    posthog?.capture('session_created', {
+      has_focus: Boolean(fields.focus),
+      has_location: Boolean(fields.location),
+      duration_minutes: plan.duration_minutes,
+    })
     void reloadTeams() // Session counts changed.
     navigate(`/teams/${teamId}/sessions/${plan.id}`) // Go straight to the new plan to add drills.
   }
