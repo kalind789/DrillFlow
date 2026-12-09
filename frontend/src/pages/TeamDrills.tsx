@@ -18,6 +18,7 @@ import DrillOrigin from '../components/DrillOrigin'
 import DrillTags from '../components/DrillTags'
 import Modal from '../components/Modal'
 import SearchInput from '../components/SearchInput'
+import { sortDrills, type DrillSort } from '../starSort'
 import { useToast } from '../toast'
 
 // The Drills tab of a team's page: the team's own drill library.
@@ -25,6 +26,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
   const [drills, setDrills] = useState<TeamDrill[] | null>(null) // null = still loading.
   const [search, setSearch] = useState('')
   const [includeArchived, setIncludeArchived] = useState(false)
+  const [sort, setSort] = useState<DrillSort>('team') // How the cards are ordered.
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<TeamDrill | null>(null) // The drill open in the edit window.
   const [adding, setAdding] = useState(false)
@@ -112,6 +114,11 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
             Include archived
           </button>
         </div>
+        <select value={sort} onChange={(e) => setSort(e.target.value as DrillSort)} aria-label="Sort drills">
+          <option value="team">Team favorites first</option>
+          <option value="mine">My favorites first</option>
+          <option value="name">Name (A–Z)</option>
+        </select>
         <button onClick={() => setAdding(true)}>
           <Plus /> New drill
         </button>
@@ -140,7 +147,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
         ))}
 
       <ul className="drill-grid">
-        {drills?.map((drill) => (
+        {drills && sortDrills(drills, sort, (drill) => drill).map((drill) => (
           <li key={drill.id} className={drill.archived ? 'drill-card archived' : 'drill-card'}>
             <button className="drill-card-main" onClick={() => setEditing(drill)} title="Edit drill">
               <h3>
