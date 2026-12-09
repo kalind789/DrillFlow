@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from app.api_docs import docs
 from app.auth import CurrentUser, User
 from app.database import DbSession
 from app.models import ArchivedDrillError, InvalidSessionTimesError, OtherTeamDrillError, SessionPlan, TeamMember
@@ -15,7 +16,7 @@ from app.schemas import (
     SessionPlanUpdate,
 )
 
-router = APIRouter(prefix="/session-plans", tags=["session plans"])
+router = APIRouter(prefix="/session-plans", tags=["session plans"], responses=docs(401))
 
 
 def get_plan_or_404(db: DbSession, plan_id: int, user: User) -> SessionPlan:
@@ -34,8 +35,9 @@ def check_times_or_422(db: DbSession, plan: SessionPlan) -> None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error))
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, responses=docs(404, 422))
 def create_plan(data: SessionPlanCreate, db: DbSession, user: CurrentUser) -> SessionPlanRead:
+    """Create a session plan for one of your teams. Its end time must be after its start time."""
     get_team_or_404(db, data.team_id, user)  # Can only add plans to teams you coach.
     plan = SessionPlan(**data.model_dump())
     check_times_or_422(db, plan)
@@ -45,8 +47,9 @@ def create_plan(data: SessionPlanCreate, db: DbSession, user: CurrentUser) -> Se
     return SessionPlanRead.model_validate(plan)
 
 
-@router.get("")
+@router.get("", responses=docs(404))
 def list_plans(db: DbSession, user: CurrentUser, team_id: int | None = None) -> list[SessionPlanSummary]:
+    """Your plans, soonest first. Pass `team_id` to see one team's plans."""
     # Only plans of teams this user coaches. The join lets the database do that filtering.
     query = (
         select(SessionPlan)
@@ -61,13 +64,15 @@ def list_plans(db: DbSession, user: CurrentUser, team_id: int | None = None) -> 
     return [SessionPlanSummary.model_validate(plan) for plan in db.scalars(query)]
 
 
-@router.get("/{plan_id}")
+@router.get("/{plan_id}", responses=docs(404))
 def get_plan(plan_id: int, db: DbSession, user: CurrentUser) -> SessionPlanRead:
+    """One plan with its ordered drills and minutes."""
     return SessionPlanRead.model_validate(get_plan_or_404(db, plan_id, user))
 
 
-@router.patch("/{plan_id}")
+@router.patch("/{plan_id}", responses=docs(404, 422))
 def update_plan(plan_id: int, data: SessionPlanUpdate, db: DbSession, user: CurrentUser) -> SessionPlanRead:
+    """Change a plan's details. Send only the fields to change. Sending a new `team_id` moves the plan to another of your teams and copies its drills into that team."""
     plan = get_plan_or_404(db, plan_id, user)
     fields = data.model_dump(exclude_none=True)
     new_team_id = fields.pop("team_id", None)
@@ -83,14 +88,16 @@ def update_plan(plan_id: int, data: SessionPlanUpdate, db: DbSession, user: Curr
     return SessionPlanRead.model_validate(plan)
 
 
-@router.delete("/{plan_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{plan_id}", status_code=status.HTTP_204_NO_CONTENT, responses=docs(404))
 def delete_plan(plan_id: int, db: DbSession, user: CurrentUser) -> None:
+    """Delete a plan and its drill list. The drills themselves stay in the library."""
     db.delete(get_plan_or_404(db, plan_id, user))
     db.commit()
 
 
-@router.put("/{plan_id}/drills")
+@router.put("/{plan_id}/drills", responses=docs(404, 422))
 def set_plan_drills(plan_id: int, data: SessionDrillsUpdate, db: DbSession, user: CurrentUser) -> SessionPlanRead:
+    """Replace the plan's whole ordered drill list. Repeats are allowed; minutes must be above 0. An archived drill or another team's drill can't be newly added."""
     plan = get_plan_or_404(db, plan_id, user)
     drills = [(get_drill_or_404(db, entry.drill_id, user), entry.minutes) for entry in data.drills]
     try:

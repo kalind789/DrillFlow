@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import selectinload
 
+from app.api_docs import docs
 from app.auth import CurrentUser, User
 from app.database import DbSession
 from app.models import (
@@ -30,7 +31,7 @@ from app.schemas import (
     UsedDrill,
 )
 
-router = APIRouter(prefix="/teams", tags=["teams"])
+router = APIRouter(prefix="/teams", tags=["teams"], responses=docs(401))
 
 
 def get_team_or_404(db: DbSession, team_id: int, user: User) -> Team:
@@ -57,6 +58,7 @@ def team_read(team: Team, user: User) -> TeamRead:
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_team(data: TeamCreate, db: DbSession, user: CurrentUser) -> TeamRead:
+    """Create a team. You become its head coach."""
     team = Team(**data.model_dump())
     team.add_member(user.id, user.name, user.email or "", role="head_coach")  # Whoever makes it runs it.
     db.add(team)
@@ -67,6 +69,7 @@ def create_team(data: TeamCreate, db: DbSession, user: CurrentUser) -> TeamRead:
 
 @router.get("")
 def list_teams(db: DbSession, user: CurrentUser) -> list[TeamRead]:
+    """The teams you are staff on."""
     # Keep the name teammates see up to date with the login (it can change, e.g. a Google profile).
     db.execute(
         update(TeamMember).where(TeamMember.user_id == user.id).values(name=user.name, email=user.email or "")
@@ -82,13 +85,15 @@ def list_teams(db: DbSession, user: CurrentUser) -> list[TeamRead]:
     return [team_read(team, user) for team in db.scalars(query)]
 
 
-@router.get("/{team_id}")
+@router.get("/{team_id}", responses=docs(404))
 def get_team(team_id: int, db: DbSession, user: CurrentUser) -> TeamRead:
+    """One team, with its staff."""
     return team_read(get_team_or_404(db, team_id, user), user)
 
 
-@router.patch("/{team_id}")
+@router.patch("/{team_id}", responses=docs(403, 404))
 def update_team(team_id: int, data: TeamUpdate, db: DbSession, user: CurrentUser) -> TeamRead:
+    """Rename a team or change its age group. Head coach only."""
     team = get_managed_team(db, team_id, user)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(team, field, value)
@@ -96,8 +101,9 @@ def update_team(team_id: int, data: TeamUpdate, db: DbSession, user: CurrentUser
     return team_read(team, user)
 
 
-@router.delete("/{team_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{team_id}", status_code=status.HTTP_204_NO_CONTENT, responses=docs(403, 404, 409))
 def delete_team(team_id: int, db: DbSession, user: CurrentUser) -> None:
+    """Delete a team and its drills. Head coach only, and only when it has no session plans."""
     team = get_managed_team(db, team_id, user)
     try:
         team.check_can_delete()
@@ -110,7 +116,7 @@ def delete_team(team_id: int, db: DbSession, user: CurrentUser) -> None:
 # --- Staff ---
 
 
-@router.delete("/{team_id}/members/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{team_id}/members/{user_id}", status_code=status.HTTP_204_NO_CONTENT, responses=docs(403, 404, 409))
 def remove_member(team_id: int, user_id: UUID, db: DbSession, user: CurrentUser) -> None:
     """The head coach can remove anyone; any coach can remove themselves (leave the team)."""
     team = get_team_or_404(db, team_id, user)
@@ -126,15 +132,16 @@ def remove_member(team_id: int, user_id: UUID, db: DbSession, user: CurrentUser)
     db.commit()
 
 
-@router.get("/{team_id}/invite-link")
+@router.get("/{team_id}/invite-link", responses=docs(403, 404))
 def get_invite_link(team_id: int, db: DbSession, user: CurrentUser) -> InviteLink | None:
+    """The team's current invite link, or null if there isn't one. Head coach only."""
     team = get_managed_team(db, team_id, user)
     if team.invite_token is None or team.invite_expires_at < utcnow():
         return None  # Off, or expired.
     return InviteLink(token=team.invite_token, expires_at=team.invite_expires_at)
 
 
-@router.post("/{team_id}/invite-link")
+@router.post("/{team_id}/invite-link", responses=docs(403, 404))
 def create_invite_link(team_id: int, db: DbSession, user: CurrentUser) -> InviteLink:
     """Make a new link. The old one, if any, stops working."""
     team = get_managed_team(db, team_id, user)
@@ -143,8 +150,9 @@ def create_invite_link(team_id: int, db: DbSession, user: CurrentUser) -> Invite
     return InviteLink(token=team.invite_token, expires_at=team.invite_expires_at)
 
 
-@router.delete("/{team_id}/invite-link", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{team_id}/invite-link", status_code=status.HTTP_204_NO_CONTENT, responses=docs(403, 404))
 def turn_off_invite_link(team_id: int, db: DbSession, user: CurrentUser) -> None:
+    """Turn the invite link off. Head coach only."""
     team = get_managed_team(db, team_id, user)
     team.turn_off_invite()
     db.commit()
@@ -153,8 +161,9 @@ def turn_off_invite_link(team_id: int, db: DbSession, user: CurrentUser) -> None
 # --- A team's drill library ---
 
 
-@router.post("/{team_id}/drills", status_code=status.HTTP_201_CREATED)
+@router.post("/{team_id}/drills", status_code=status.HTTP_201_CREATED, responses=docs(404))
 def create_team_drill(team_id: int, data: DrillCreate, db: DbSession, user: CurrentUser) -> DrillRead:
+    """Create a drill in this team's library. It is credited to you."""
     team = get_team_or_404(db, team_id, user)
     drill = Drill(
         **data.model_dump(), team=team, created_by=user.id, created_by_name=user.name, created_by_team_name=team.name
@@ -164,7 +173,7 @@ def create_team_drill(team_id: int, data: DrillCreate, db: DbSession, user: Curr
     return DrillRead.model_validate(drill)
 
 
-@router.post("/{team_id}/drills/from-library/{drill_id}", status_code=status.HTTP_201_CREATED)
+@router.post("/{team_id}/drills/from-library/{drill_id}", status_code=status.HTTP_201_CREATED, responses=docs(404, 409))
 def copy_from_library(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) -> DrillRead:
     """Copy a drill from the master library (an idea, or another team's drill) into this team's library.
 
@@ -182,10 +191,11 @@ def copy_from_library(team_id: int, drill_id: int, db: DbSession, user: CurrentU
     return DrillRead.model_validate(drill)
 
 
-@router.get("/{team_id}/drills")
+@router.get("/{team_id}/drills", responses=docs(404))
 def list_team_drills(
     team_id: int, db: DbSession, user: CurrentUser, include_archived: bool = False, search: str | None = None
 ) -> list[TeamDrillRead]:
+    """This team's drills. Drills starred by any coach come first, then by name. `starred` is your own star; `starred_by` lists every coach who starred it."""
     team = get_team_or_404(db, team_id, user)
     query = select(Drill).where(Drill.team_id == team.id).order_by(Drill.name)
     if not include_archived:
@@ -227,7 +237,7 @@ def get_team_drill_or_404(db: DbSession, team: Team, drill_id: int) -> Drill:
     return drill
 
 
-@router.put("/{team_id}/drills/{drill_id}/star", status_code=status.HTTP_204_NO_CONTENT)
+@router.put("/{team_id}/drills/{drill_id}/star", status_code=status.HTTP_204_NO_CONTENT, responses=docs(404))
 def star_drill(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) -> None:
     """Make sure this coach has starred the drill. Doing it again changes nothing."""
     team = get_team_or_404(db, team_id, user)
@@ -237,7 +247,7 @@ def star_drill(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) ->
         db.commit()
 
 
-@router.delete("/{team_id}/drills/{drill_id}/star", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{team_id}/drills/{drill_id}/star", status_code=status.HTTP_204_NO_CONTENT, responses=docs(404))
 def unstar_drill(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) -> None:
     """Make sure this coach has not starred the drill. Doing it again changes nothing."""
     team = get_team_or_404(db, team_id, user)
@@ -248,8 +258,9 @@ def unstar_drill(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) 
         db.commit()
 
 
-@router.get("/{team_id}/drill-suggestions")
+@router.get("/{team_id}/drill-suggestions", responses=docs(404))
 def suggest_drills(team_id: int, db: DbSession, user: CurrentUser) -> DrillSuggestions:
+    """Drills for the Add drills panel: the ones this team used most, and up to 8 unused ideas for its age group."""
     team = get_team_or_404(db, team_id, user)
     # How often each drill (the team's own, or an idea) appears in this team's plans, most used first.
     times_used = func.count(SessionDrill.id).label("times_used")

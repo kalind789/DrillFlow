@@ -20,3 +20,4 @@ Terms from each step, one file per step. Add your own notes under each one, in y
 - [Phone layout, session preview, own domain](mobile-preview-and-domain.md) — grid overflow, tap targets, origins
 - [Starred drills and last edited by](starred-drills-and-last-edited-by.md) — join table, idempotent PUT/DELETE, mixin
 - [PostgreSQL tests and moving plans](postgres-tests-and-moving-plans.md) — constraints, rollback, regression tests
+- [OpenAPI and the /docs page](openapi-docs.md) — docstrings, responses, security scheme
