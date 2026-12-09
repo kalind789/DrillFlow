@@ -143,7 +143,7 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd, onEdit }: ItemProps) {
             {drill.starred && <Star className="star-mark" aria-label="Starred by you" />}
           </strong>
           {note && <small>{note}</small>}
-          <DrillOrigin drill={drill} />
+          <DrillOrigin drill={drill} showEdited={false} />
         </span>
       </button>
       {inPlan > 0 && <span className="in-plan">{inPlan === 1 ? 'In plan' : `${inPlan}× in plan`}</span>}

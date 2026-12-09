@@ -20,6 +20,8 @@ export type Drill = {
   goals: Goal[]
   created_by_name: string | null // null for a drill idea, or one made before this was tracked.
   created_by_team_name: string | null // The team the coach made it for.
+  updated_by_name: string | null // Who saved the last edit. null if it was never edited.
+  updated_at: string | null // UTC, like "2026-12-09T15:40:12". Use formatEdited to show it.
 }
 
 // Matches TeamDrillRead: a drill in a team's library, with this coach's star.
@@ -104,6 +106,8 @@ export type PlanSummary = Omit<PlanFields, 'notes' | 'team_id'> & {
   duration_minutes: number
   planned_minutes: number // Total of the drills' minutes.
   drill_count: number
+  updated_by_name: string | null // Who saved the last edit (details or drills). null if never edited.
+  updated_at: string | null // UTC.
 }
 
 // Matches SessionDrillRead: one drill in a plan, and how long it runs there.

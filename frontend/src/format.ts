@@ -22,6 +22,20 @@ export function formatTime(time: string): string {
   })
 }
 
+// "2026-12-09T15:40:12" (UTC, no zone marker) → "Dec 9, 10:40 AM" in the coach's time zone.
+// The year only shows when it isn't this year.
+export function formatEdited(utc: string): string {
+  const date = new Date(`${utc}Z`) // The backend stores UTC but doesn't say so; the Z does.
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: sameYear ? undefined : 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
 // 90 → "1 h 30 min"
 export function formatMinutes(total: number): string {
   const hours = Math.floor(total / 60)
