@@ -77,7 +77,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
       await (archived ? archiveDrill(drill.id) : unarchiveDrill(drill.id))
       reload()
       showToast({
-        message: archived ? `Archived “${drill.name}”` : `Restored “${drill.name}”`,
+        message: archived ? `Removed “${drill.name}” from ${team.name}'s drills` : `Restored “${drill.name}”`,
         action: { label: 'Undo', run: () => void setArchived(drill, !archived) },
       })
     } catch (err) {
@@ -109,7 +109,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
             Active
           </button>
           <button className={includeArchived ? 'active' : ''} onClick={() => setIncludeArchived(true)}>
-            Include archived
+            Include removed
           </button>
         </div>
         <button onClick={() => setAdding(true)}>
@@ -145,7 +145,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
             <button className="drill-card-main" onClick={() => setEditing(drill)} title="Edit drill">
               <h3>
                 {drill.name}
-                {drill.archived && <span className="pill">Archived</span>}
+                {drill.archived && <span className="pill">Removed</span>}
               </h3>
               <DrillOrigin drill={drill} />
               {drill.objective && (
@@ -175,7 +175,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
                 Edit
               </button>
               <button className="ghost small" onClick={() => setArchived(drill, !drill.archived)}>
-                {drill.archived ? 'Restore' : 'Archive'}
+                {drill.archived ? 'Restore' : 'Remove'}
               </button>
             </div>
           </li>
