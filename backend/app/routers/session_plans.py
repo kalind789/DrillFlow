@@ -69,10 +69,13 @@ def get_plan(plan_id: int, db: DbSession, user: CurrentUser) -> SessionPlanRead:
 @router.patch("/{plan_id}")
 def update_plan(plan_id: int, data: SessionPlanUpdate, db: DbSession, user: CurrentUser) -> SessionPlanRead:
     plan = get_plan_or_404(db, plan_id, user)
-    if data.team_id is not None:
-        get_team_or_404(db, data.team_id, user)  # Can only move a plan to another of your own teams.
-    for field, value in data.model_dump(exclude_none=True).items():
+    fields = data.model_dump(exclude_none=True)
+    new_team_id = fields.pop("team_id", None)
+    for field, value in fields.items():
         setattr(plan, field, value)
+    if new_team_id is not None:
+        # Can only move a plan to another of your own teams. Its drills are copied into that team.
+        plan.move_to(get_team_or_404(db, new_team_id, user), user.id, user.name)
     # Check after merging, so changing only end_time is still compared to the saved start_time.
     check_times_or_422(db, plan)
     plan.mark_edited(user.id, user.name)
