@@ -9,6 +9,7 @@ from app.database import DbSession
 from app.models import (
     AGE_GROUPS,
     Drill,
+    DrillStar,
     LastHeadCoachError,
     SessionDrill,
     SessionPlan,
@@ -23,6 +24,7 @@ from app.schemas import (
     DrillSuggestions,
     InviteLink,
     TeamCreate,
+    TeamDrillRead,
     TeamRead,
     TeamUpdate,
     UsedDrill,
@@ -194,14 +196,53 @@ def copy_from_library(team_id: int, drill_id: int, db: DbSession, user: CurrentU
 @router.get("/{team_id}/drills")
 def list_team_drills(
     team_id: int, db: DbSession, user: CurrentUser, include_archived: bool = False, search: str | None = None
-) -> list[DrillRead]:
+) -> list[TeamDrillRead]:
     team = get_team_or_404(db, team_id, user)
-    query = select(Drill).where(Drill.team_id == team.id).order_by(Drill.name)
+    # LEFT JOIN this coach's stars: a drill they haven't starred still comes back, with no star row.
+    star = select(DrillStar).where(DrillStar.user_id == user.id).subquery()
+    starred = star.c.drill_id.is_not(None)
+    query = (
+        select(Drill, starred)
+        .outerjoin(star, star.c.drill_id == Drill.id)
+        .where(Drill.team_id == team.id)
+        .order_by(starred.desc(), Drill.name)
+    )
     if not include_archived:
         query = query.where(Drill.archived.is_(False))
     if search is not None:
         query = query.where(Drill.name.ilike(f"%{search}%"))
-    return [DrillRead.model_validate(drill) for drill in db.scalars(query)]
+    return [
+        TeamDrillRead(**DrillRead.model_validate(drill).model_dump(), starred=is_starred)
+        for drill, is_starred in db.execute(query)
+    ]
+
+
+def get_team_drill_or_404(db: DbSession, team: Team, drill_id: int) -> Drill:
+    drill = db.get(Drill, drill_id)
+    if drill is None or drill.team_id != team.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Drill {drill_id} not found")
+    return drill
+
+
+@router.put("/{team_id}/drills/{drill_id}/star", status_code=status.HTTP_204_NO_CONTENT)
+def star_drill(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) -> None:
+    """Make sure this coach has starred the drill. Doing it again changes nothing."""
+    team = get_team_or_404(db, team_id, user)
+    drill = get_team_drill_or_404(db, team, drill_id)
+    if db.get(DrillStar, (user.id, drill.id)) is None:
+        db.add(DrillStar(user_id=user.id, drill_id=drill.id))
+        db.commit()
+
+
+@router.delete("/{team_id}/drills/{drill_id}/star", status_code=status.HTTP_204_NO_CONTENT)
+def unstar_drill(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) -> None:
+    """Make sure this coach has not starred the drill. Doing it again changes nothing."""
+    team = get_team_or_404(db, team_id, user)
+    drill = get_team_drill_or_404(db, team, drill_id)
+    star = db.get(DrillStar, (user.id, drill.id))
+    if star is not None:
+        db.delete(star)
+        db.commit()
 
 
 @router.get("/{team_id}/drill-suggestions")

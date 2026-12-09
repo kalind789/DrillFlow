@@ -52,6 +52,10 @@ class DrillRead(BaseModel):
     created_by_team_name: str | None  # The team the coach made it for.
 
 
+class TeamDrillRead(DrillRead):
+    starred: bool  # Starred by the logged-in coach. Other coaches' stars are never shown.
+
+
 class UsedDrill(DrillRead):
     times_used: int  # In this team's session plans.
 

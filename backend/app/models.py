@@ -71,6 +71,8 @@ class Drill(Base):
     created_by_team_name: Mapped[str | None] = mapped_column(String(100))
 
     team: Mapped["Team | None"] = relationship(back_populates="drills")
+    # Deleting a drill (with its team) deletes the stars on it.
+    stars: Mapped[list["DrillStar"]] = relationship(cascade="all, delete-orphan")
 
     @property
     def is_idea(self) -> bool:
@@ -81,6 +83,18 @@ class Drill(Base):
 
     def unarchive(self) -> None:
         self.archived = False
+
+
+class DrillStar(Base):
+    """One coach's star on one team drill. Stars are personal: other coaches never see them.
+
+    No team column: a team drill belongs to exactly one team, so the drill already says which.
+    """
+
+    __tablename__ = "drill_stars"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    drill_id: Mapped[int] = mapped_column(ForeignKey("drills.id", ondelete="CASCADE"), primary_key=True)
 
 
 class Team(Base):
