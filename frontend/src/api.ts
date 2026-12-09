@@ -22,6 +22,9 @@ export type Drill = {
   created_by_team_name: string | null // The team the coach made it for.
 }
 
+// Matches TeamDrillRead: a drill in a team's library, with this coach's star.
+export type TeamDrill = Drill & { starred: boolean }
+
 // Matches DrillCreate and DrillUpdate: what a coach can type in.
 export type DrillFields = {
   name: string
@@ -163,7 +166,7 @@ function send<T>(method: string, path: string, body?: unknown): Promise<T> {
 
 // --- Drill calls ---
 
-export function listTeamDrills(teamId: number, search = '', includeArchived = false): Promise<Drill[]> {
+export function listTeamDrills(teamId: number, search = '', includeArchived = false): Promise<TeamDrill[]> {
   const params = new URLSearchParams()
   if (search) params.set('search', search)
   if (includeArchived) params.set('include_archived', 'true')
@@ -178,6 +181,11 @@ export const copyDrillToTeam = (teamId: number, drillId: number) =>
 export const getDrillSuggestions = (teamId: number) => request<DrillSuggestions>(`/teams/${teamId}/drill-suggestions`)
 export const listDrillLibrary = () => request<Drill[]>('/drill-library') // Ideas plus every team's drills.
 export const updateDrill = (id: number, fields: DrillFields) => send<Drill>('PATCH', `/drills/${id}`, fields)
+// Stars are personal and idempotent: starring twice, or unstarring an unstarred drill, changes nothing.
+export const starDrill = (teamId: number, drillId: number) =>
+  send<void>('PUT', `/teams/${teamId}/drills/${drillId}/star`)
+export const unstarDrill = (teamId: number, drillId: number) =>
+  send<void>('DELETE', `/teams/${teamId}/drills/${drillId}/star`)
 export const archiveDrill = (id: number) => send<Drill>('POST', `/drills/${id}/archive`)
 export const unarchiveDrill = (id: number) => send<Drill>('POST', `/drills/${id}/unarchive`)
 

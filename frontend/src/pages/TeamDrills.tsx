@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Plus, Target } from 'lucide-react'
+import { Plus, Star, Target } from 'lucide-react'
 import { Link } from 'react-router'
 import {
   archiveDrill,
   createTeamDrill,
   listTeamDrills,
+  starDrill,
   unarchiveDrill,
+  unstarDrill,
   updateDrill,
-  type Drill,
   type DrillFields,
   type Team,
+  type TeamDrill,
 } from '../api'
 import DrillForm from '../components/DrillForm'
 import DrillOrigin from '../components/DrillOrigin'
@@ -20,11 +22,11 @@ import { useToast } from '../toast'
 
 // The Drills tab of a team's page: the team's own drill library.
 function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) => void }) {
-  const [drills, setDrills] = useState<Drill[] | null>(null) // null = still loading.
+  const [drills, setDrills] = useState<TeamDrill[] | null>(null) // null = still loading.
   const [search, setSearch] = useState('')
   const [includeArchived, setIncludeArchived] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [editing, setEditing] = useState<Drill | null>(null) // The drill open in the edit window.
+  const [editing, setEditing] = useState<TeamDrill | null>(null) // The drill open in the edit window.
   const [adding, setAdding] = useState(false)
   // Bumping this number makes the effect below run again, which reloads the list.
   const [reloadCount, setReloadCount] = useState(0)
@@ -70,7 +72,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
     showToast({ message: 'Drill saved. Every session using it is updated.' })
   }
 
-  async function setArchived(drill: Drill, archived: boolean) {
+  async function setArchived(drill: TeamDrill, archived: boolean) {
     try {
       await (archived ? archiveDrill(drill.id) : unarchiveDrill(drill.id))
       reload()
@@ -80,6 +82,21 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
       })
     } catch (err) {
       setError((err as Error).message)
+    }
+  }
+
+  // Shows the new star at once, then tells the server. If that fails, put the old state back.
+  async function toggleStar(drill: TeamDrill) {
+    const starred = !drill.starred
+    const show = (value: boolean) =>
+      setDrills((current) => current && current.map((d) => (d.id === drill.id ? { ...d, starred: value } : d)))
+    show(starred)
+    try {
+      await (starred ? starDrill(team.id, drill.id) : unstarDrill(team.id, drill.id))
+      reload() // Starred drills sort first, so ask for the list in its new order.
+    } catch (err) {
+      show(!starred)
+      showToast({ message: (err as Error).message })
     }
   }
 
@@ -140,6 +157,15 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
               <p className="drill-card-description">{drill.description || 'No description yet.'}</p>
             </button>
             <div className="drill-card-actions">
+              <button
+                className={drill.starred ? 'ghost small star-button starred' : 'ghost small star-button'}
+                onClick={() => toggleStar(drill)}
+                aria-pressed={drill.starred}
+                aria-label={drill.starred ? `Unstar ${drill.name}` : `Star ${drill.name}`}
+                title={drill.starred ? 'Starred by you. Click to unstar' : 'Star this drill'}
+              >
+                <Star />
+              </button>
               <button className="ghost small" onClick={() => setEditing(drill)}>
                 Edit
               </button>

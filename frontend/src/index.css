@@ -1722,6 +1722,29 @@ main.centered {
   border-top: 1px solid var(--divider);
 }
 
+.star-button {
+  margin-right: auto; /* Pushes Edit and Archive to the right. */
+  padding: 0.25rem 0.4rem;
+}
+
+.star-button svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.star-button.starred svg,
+.star-mark {
+  fill: #d9a21b;
+  color: #d9a21b;
+}
+
+.star-mark {
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-left: 0.3rem;
+  vertical-align: -1px;
+}
+
 .drill-card-footer {
   justify-content: space-between;
   padding-left: 1rem;

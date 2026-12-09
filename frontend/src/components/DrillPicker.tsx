@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus, Star } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Drill, DrillSuggestions } from '../api'
@@ -7,11 +7,14 @@ import DrillOrigin from './DrillOrigin'
 import { GoalDot } from './GoalDot'
 import SearchInput from './SearchInput'
 
+// Only the team's own drills carry a star.
+type PickerDrill = Drill & { starred?: boolean }
+
 type Props = {
   heading: ReactNode // What's at the top left: a title beside the plan, the minutes planned in the phone window.
   teamName: string
   ageGroup: AgeGroup | null
-  teamDrills: Drill[]
+  teamDrills: PickerDrill[]
   suggestions: DrillSuggestions | null
   usedCounts: Map<number, number> // drill id → how many times it's already in this plan.
   onAdd: (drill: Drill) => void
@@ -34,7 +37,7 @@ function DrillPicker({ heading, teamName, ageGroup, teamDrills, suggestions, use
 
   // Each drill shows up once, in the first section it belongs to.
   const seen = new Set<number>()
-  function section(drills: Drill[]): Drill[] {
+  function section(drills: PickerDrill[]): PickerDrill[] {
     const result = drills.filter((drill) => !seen.has(drill.id) && matches(drill))
     result.forEach((drill) => seen.add(drill.id))
     return result
@@ -118,7 +121,7 @@ function DrillPicker({ heading, teamName, ageGroup, teamDrills, suggestions, use
   )
 }
 
-type ItemProps = { drill: Drill; inPlan: number; timesUsed?: number; onAdd: () => void; onEdit?: () => void }
+type ItemProps = { drill: PickerDrill; inPlan: number; timesUsed?: number; onAdd: () => void; onEdit?: () => void }
 
 function PickerItem({ drill, inPlan, timesUsed, onAdd, onEdit }: ItemProps) {
   const [open, setOpen] = useState(false) // Show the drill's description?
@@ -135,7 +138,10 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd, onEdit }: ItemProps) {
       >
         <GoalDot drill={drill} />
         <span className="picker-text">
-          <strong>{drill.name}</strong>
+          <strong>
+            {drill.name}
+            {drill.starred && <Star className="star-mark" aria-label="Starred by you" />}
+          </strong>
           {note && <small>{note}</small>}
           <DrillOrigin drill={drill} />
         </span>
