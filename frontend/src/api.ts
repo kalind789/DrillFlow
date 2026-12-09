@@ -24,8 +24,11 @@ export type Drill = {
   updated_at: string | null // UTC, like "2026-12-09T15:40:12". Use formatEdited to show it.
 }
 
-// Matches TeamDrillRead: a drill in a team's library, with this coach's star.
-export type TeamDrill = Drill & { starred: boolean }
+// Matches TeamDrillRead: a drill in a team's library, with its stars.
+export type TeamDrill = Drill & {
+  starred: boolean // Starred by you.
+  starred_by: string[] // Names of the team's coaches who starred it, you included.
+}
 
 // Matches DrillCreate and DrillUpdate: what a coach can type in.
 export type DrillFields = {

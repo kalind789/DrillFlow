@@ -62,18 +62,38 @@ def test_starred_drills_come_first(client):
     assert [d["name"] for d in team_drills(client, team["id"])] == ["Zed", "Aaa", "Bbb"]
 
 
-def test_each_coach_sees_only_their_own_stars(client, login_as):
+def test_coaches_see_each_others_stars_but_toggle_only_their_own(client, login_as):
     team = create_team(client)
     drill = create_drill(client, team["id"])
+    create_drill(client, team["id"], name="Aaa")
     star(client, team["id"], drill["id"])
     join(client, login_as, team["id"], BOB)
 
-    assert starred_names(client, team["id"]) == []
+    first = team_drills(client, team["id"])[0]
+    assert first["name"] == "Rondo 5v2"  # Alice's star floats it up for Bob too.
+    assert first["starred"] is False  # But it isn't Bob's star.
+    assert first["starred_by"] == ["Alice Smith"]
 
     star(client, team["id"], drill["id"])
-    unstar(client, team["id"], drill["id"])
+    assert team_drills(client, team["id"])[0]["starred_by"] == ["Alice Smith", "Bob Jones"]
+
+    unstar(client, team["id"], drill["id"])  # Bob removes his own star only.
     login_as(ALICE)
+    assert team_drills(client, team["id"])[0]["starred_by"] == ["Alice Smith"]
     assert starred_names(client, team["id"]) == ["Rondo 5v2"]
+
+
+def test_a_coach_who_left_no_longer_counts(client, login_as):
+    team = create_team(client)
+    drill = create_drill(client, team["id"])
+    join(client, login_as, team["id"], BOB)
+    star(client, team["id"], drill["id"])
+    login_as(ALICE)
+    assert team_drills(client, team["id"])[0]["starred_by"] == ["Bob Jones"]
+
+    assert client.delete(f"/teams/{team['id']}/members/{BOB.id}").status_code == 204
+
+    assert team_drills(client, team["id"])[0]["starred_by"] == []
 
 
 def test_search_and_archive_still_work_with_stars(client):

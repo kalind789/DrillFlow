@@ -198,22 +198,36 @@ def list_team_drills(
     team_id: int, db: DbSession, user: CurrentUser, include_archived: bool = False, search: str | None = None
 ) -> list[TeamDrillRead]:
     team = get_team_or_404(db, team_id, user)
-    # LEFT JOIN this coach's stars: a drill they haven't starred still comes back, with no star row.
-    star = select(DrillStar).where(DrillStar.user_id == user.id).subquery()
-    starred = star.c.drill_id.is_not(None)
-    query = (
-        select(Drill, starred)
-        .outerjoin(star, star.c.drill_id == Drill.id)
-        .where(Drill.team_id == team.id)
-        .order_by(starred.desc(), Drill.name)
-    )
+    query = select(Drill).where(Drill.team_id == team.id).order_by(Drill.name)
     if not include_archived:
         query = query.where(Drill.archived.is_(False))
     if search is not None:
         query = query.where(Drill.name.ilike(f"%{search}%"))
+    drills = list(db.scalars(query))
+    # Every star on this team's drills, with the name of the coach who gave it. Joining the team's staff
+    # drops the stars of coaches who have left.
+    stars = db.execute(
+        select(DrillStar.drill_id, DrillStar.user_id, TeamMember.name)
+        .join(Drill, Drill.id == DrillStar.drill_id)
+        .join(TeamMember, (TeamMember.team_id == Drill.team_id) & (TeamMember.user_id == DrillStar.user_id))
+        .where(Drill.team_id == team.id)
+        .order_by(TeamMember.name)
+    )
+    starred_by: dict[int, list[str]] = {}
+    mine: set[int] = set()
+    for drill_id, user_id, name in stars:
+        starred_by.setdefault(drill_id, []).append(name)
+        if user_id == user.id:
+            mine.add(drill_id)
+    # A drill starred by anyone on the team goes first. The sort is stable, so each group stays by name.
+    drills.sort(key=lambda drill: drill.id not in starred_by)
     return [
-        TeamDrillRead(**DrillRead.model_validate(drill).model_dump(), starred=is_starred)
-        for drill, is_starred in db.execute(query)
+        TeamDrillRead(
+            **DrillRead.model_validate(drill).model_dump(),
+            starred=drill.id in mine,
+            starred_by=starred_by.get(drill.id, []),
+        )
+        for drill in drills
     ]
 
 

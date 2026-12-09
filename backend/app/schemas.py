@@ -55,7 +55,8 @@ class DrillRead(BaseModel):
 
 
 class TeamDrillRead(DrillRead):
-    starred: bool  # Starred by the logged-in coach. Other coaches' stars are never shown.
+    starred: bool  # Starred by the logged-in coach.
+    starred_by: list[str]  # Names of the team's coaches who starred it (the logged-in coach included).
 
 
 class UsedDrill(DrillRead):

@@ -155,6 +155,11 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
               )}
               <DrillTags drill={drill} />
               <p className="drill-card-description">{drill.description || 'No description yet.'}</p>
+              {drill.starred_by.length > 0 && (
+                <p className="starred-by">
+                  <Star /> Starred by {drill.starred_by.join(', ')}
+                </p>
+              )}
             </button>
             <div className="drill-card-actions">
               <button
@@ -162,7 +167,7 @@ function TeamDrills({ team, onCount }: { team: Team; onCount: (count: number) =>
                 onClick={() => toggleStar(drill)}
                 aria-pressed={drill.starred}
                 aria-label={drill.starred ? `Unstar ${drill.name}` : `Star ${drill.name}`}
-                title={drill.starred ? 'Starred by you. Click to unstar' : 'Star this drill'}
+                title={drill.starred ? 'You starred this. Click to unstar' : 'Star this drill'}
               >
                 <Star />
               </button>

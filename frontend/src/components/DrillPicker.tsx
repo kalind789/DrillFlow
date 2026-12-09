@@ -8,7 +8,7 @@ import { GoalDot } from './GoalDot'
 import SearchInput from './SearchInput'
 
 // Only the team's own drills carry a star.
-type PickerDrill = Drill & { starred?: boolean }
+type PickerDrill = Drill & { starred_by?: string[] }
 
 type Props = {
   heading: ReactNode // What's at the top left: a title beside the plan, the minutes planned in the phone window.
@@ -140,7 +140,9 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd, onEdit }: ItemProps) {
         <span className="picker-text">
           <strong>
             {drill.name}
-            {drill.starred && <Star className="star-mark" aria-label="Starred by you" />}
+            {!!drill.starred_by?.length && (
+              <Star className="star-mark" aria-label={`Starred by ${drill.starred_by.join(', ')}`} />
+            )}
           </strong>
           {note && <small>{note}</small>}
           <DrillOrigin drill={drill} showEdited={false} />
