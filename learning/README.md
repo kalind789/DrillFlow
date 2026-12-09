@@ -18,3 +18,4 @@ Terms from each step, one file per step. Add your own notes under each one, in y
 14. [Deployment](14-deployment.md)
 - [Mobile drawer, editing from a plan, PDF export](mobile-drawer-and-pdf.md) — drawer, media query, print stylesheet
 - [Phone layout, session preview, own domain](mobile-preview-and-domain.md) — grid overflow, tap targets, origins
+- [Starred drills and last edited by](starred-drills-and-last-edited-by.md) — join table, idempotent PUT/DELETE, mixin
