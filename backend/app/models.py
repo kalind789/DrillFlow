@@ -95,6 +95,24 @@ class Drill(EditTracking, Base):
     def is_idea(self) -> bool:
         return self.team_id is None
 
+    def copy_into(self, team: "Team", user_id: uuid.UUID, user_name: str) -> "Drill":
+        """A copy of this drill in another team's library. Stars and edit history don't come along.
+
+        A coach's drill keeps its credit. A drill idea has none, so whoever copies it is its maker.
+        """
+        return Drill(
+            name=self.name,
+            description=self.description,
+            objective=self.objective,
+            archived=self.archived,
+            age_groups=list(self.age_groups),
+            goals=list(self.goals),
+            team=team,
+            created_by=self.created_by if not self.is_idea else user_id,
+            created_by_name=self.created_by_name if not self.is_idea else user_name,
+            created_by_team_name=self.created_by_team_name if not self.is_idea else team.name,
+        )
+
     def archive(self) -> None:
         self.archived = True
 
@@ -221,6 +239,24 @@ class SessionPlan(EditTracking, Base):
     @property
     def drill_count(self) -> int:
         return len(self.slots)
+
+    def move_to(self, team: Team, user_id: uuid.UUID, user_name: str) -> None:
+        """Move this plan to another team, copying each of the old team's drills into the new team.
+
+        A plan may only hold its own team's drills (or drill ideas), so the slots point at the copies.
+        A drill used twice in the plan is copied once. Nothing is saved until the caller commits.
+        """
+        if team.id == self.team_id:
+            return
+        copies: dict[int, Drill] = {}
+        for slot in self.slots:
+            drill = slot.drill
+            if drill.is_idea or drill.team_id == team.id:
+                continue
+            if drill.id not in copies:
+                copies[drill.id] = drill.copy_into(team, user_id, user_name)
+            slot.drill = copies[drill.id]
+        self.team = team
 
     def set_drills(self, drills: list[tuple[Drill, int]]) -> None:
         """Replace the drill list with (drill, minutes) pairs.

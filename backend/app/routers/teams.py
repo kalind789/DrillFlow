@@ -176,18 +176,7 @@ def copy_from_library(team_id: int, drill_id: int, db: DbSession, user: CurrentU
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Drill {drill_id} not found")
     if source.team_id == team.id:
         raise HTTPException(status.HTTP_409_CONFLICT, "That drill is already in this team's library")
-    drill = Drill(
-        name=source.name,
-        description=source.description,
-        objective=source.objective,
-        age_groups=list(source.age_groups),
-        goals=list(source.goals),
-        team=team,
-        # A coach's drill keeps its credit. A drill idea has none, so the coach who adds it is its maker.
-        created_by=source.created_by if not source.is_idea else user.id,
-        created_by_name=source.created_by_name if not source.is_idea else user.name,
-        created_by_team_name=source.created_by_team_name if not source.is_idea else team.name,
-    )
+    drill = source.copy_into(team, user.id, user.name)
     db.add(drill)
     db.commit()
     return DrillRead.model_validate(drill)

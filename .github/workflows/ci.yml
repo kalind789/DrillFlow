@@ -33,6 +33,39 @@ jobs:
       # No .env here: tests use an in-memory SQLite database and fake logins, so no secrets are needed.
       - run: uv run pytest
 
+  # The same tests again, plus the migration checks, on a real PostgreSQL like production. The fast job above
+  # (in-memory SQLite) answers quickly; this one catches what only PostgreSQL enforces or does differently.
+  backend-postgres:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: drillflow_test
+        ports:
+          - 5432:5432
+        # Wait until the database accepts connections before the steps start.
+        options: >-
+          --health-cmd "pg_isready -U test -d drillflow_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # A throwaway database inside this job only: the tests drop and recreate its tables.
+      TEST_DATABASE_URL: postgresql://test:test@localhost:5432/drillflow_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run pytest
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

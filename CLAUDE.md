@@ -23,7 +23,8 @@ A practice planner for soccer coaches: teams, each with session plans that put d
 - The drill ideas (24, written from U.S. Soccer's game formats and moments of the game) are data inside the migration `dabd8f706a33_team_drills_tags_and_drill_ideas.py`. To change them, add a new migration.
 - `migrations/`: Alembic. `env.py` reads `DATABASE_URL` and `Base.metadata`; one file per change in `versions/`. Every new table must get `ENABLE ROW LEVEL SECURITY` on Postgres (see the RLS migration): otherwise Supabase's public Data API can read and write it.
 - `tests/conftest.py`: the `client` fixture gives each test a fresh in-memory database by overriding `get_db`, and fakes the login as `ALICE`; `login_as(BOB)` switches users. `add_idea(name, age_groups, goals)` inserts a drill idea (tests skip migrations, so they have none). `tests/test_auth.py` tests the real token check with a locally generated ES256 key.
-- `tests/test_migrations.py`: fails if a model changes without a matching migration.
+- `tests/test_migrations.py`: fails if a model changes without a matching migration; also upgrades and downgrades every migration, checks the drill ideas are seeded, and (on PostgreSQL) that every table has row level security. `tests/test_robustness.py`: moving plans between teams, rollbacks, database constraints, two coaches, invite boundaries.
+- **PostgreSQL tests:** set `TEST_DATABASE_URL` (a throwaway database; the tests drop its tables) and the whole suite plus the migration tests run on PostgreSQL. Without it, tests use in-memory SQLite and the PostgreSQL migration tests skip. CI runs both (`backend` and `backend-postgres` jobs).
 
 ## Frontend layout
 
@@ -51,7 +52,7 @@ A practice planner for soccer coaches: teams, each with session plans that put d
 - A team is a name ("U12 Eagles 2027") and an age group (required for new teams; NULL for older ones). No seasons and no links between teams: a new year is simply a new, unrelated team (the user chose this; keep teams simple).
 - **Staff:** a team has members. Whoever creates it is the `head_coach`; people who join by invite are `coach`es. Any staff member can use the team's plans and drills; non-staff get 404. Only the head coach edits or deletes the team, manages the invite link and removes coaches (403 for coaches). A coach can leave; the only head coach can't (409).
 - **Invite link:** one per team (`teams.invite_token`, 128 random bits, compared with `secrets.compare_digest`), valid 7 days (`invite_expires_at`, naive UTC). A new link or turning it off revokes the old one. Anyone logged in who opens `/join/<token>` can join as a coach; joining twice changes nothing. A team with plans can't be deleted (409); deleting a team deletes its drills.
-- A session plan belongs to a team (`team_id`, required) and is owned through it.
+- A session plan belongs to a team (`team_id`, required) and is owned through it. Moving a plan to another of your teams (`PATCH` with `team_id`) copies each of the old team's drills in it into the new team (one copy per drill, repeats share it, credit kept, stars not copied; drill ideas stay as they are) and points the slots at the copies. The old team's drills stay where they are.
 - Every endpoint except `/health` and `/version` needs a login (401 otherwise). Someone else's team or plan is a 404, never a 403.
 - Drills are archived, never deleted (except with their team). Archived drills are hidden from `GET /teams/{id}/drills` unless `?include_archived=true`. Editing a drill changes it in every plan that uses it.
 - A session plan's `end_time` must be after `start_time`. `duration_minutes` is calculated, never stored.
@@ -76,7 +77,7 @@ Backend (from `backend/`):
 
 ## Current status
 
-Backend: v1 plus drill search, Alembic, CORS, per-slot minutes, logins and teams, team drill libraries, tags and drill ideas, team staff and invite links, with 139 tests passing. Runs on Supabase Postgres (free tier, us-east-1) through the **session pooler** (`aws-0-us-east-1.pooler.supabase.com:5432`). The direct `db.<ref>.supabase.co` host is IPv6-only and unreachable from the user's network. Frontend: teams (with Sessions, Drills and Staff tabs), invite links, session plans, drill ideas, login. No frontend tests yet.
+Backend: v1 plus drill search, Alembic, CORS, per-slot minutes, logins and teams, team drill libraries, tags and drill ideas, team staff and invite links, with 168 tests passing (173 on PostgreSQL). Runs on Supabase Postgres (free tier, us-east-1) through the **session pooler** (`aws-0-us-east-1.pooler.supabase.com:5432`). The direct `db.<ref>.supabase.co` host is IPv6-only and unreachable from the user's network. Frontend: teams (with Sessions, Drills and Staff tabs), invite links, session plans, drill ideas, login. No frontend tests yet.
 
 The user often runs their own dev servers on 8000 and 5173 against the real `planner.db`. Verify on other ports with a scratch `DATABASE_URL`.
 
