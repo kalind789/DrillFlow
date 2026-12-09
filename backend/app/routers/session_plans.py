@@ -75,6 +75,7 @@ def update_plan(plan_id: int, data: SessionPlanUpdate, db: DbSession, user: Curr
         setattr(plan, field, value)
     # Check after merging, so changing only end_time is still compared to the saved start_time.
     check_times_or_422(db, plan)
+    plan.mark_edited(user.id, user.name)
     db.commit()
     return SessionPlanRead.model_validate(plan)
 
@@ -96,5 +97,6 @@ def set_plan_drills(plan_id: int, data: SessionDrillsUpdate, db: DbSession, user
     except OtherTeamDrillError as error:
         # Each team has its own drills. Another team's drill looks missing, like someone else's.
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(error))
+    plan.mark_edited(user.id, user.name)
     db.commit()
     return SessionPlanRead.model_validate(plan)
