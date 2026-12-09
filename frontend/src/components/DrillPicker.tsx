@@ -1,20 +1,20 @@
 import { Plus, Star } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { Drill, DrillSuggestions } from '../api'
+import type { Drill, DrillSuggestions, TeamDrill } from '../api'
+import { sortDrills, type DrillSort } from '../starSort'
 import { GOALS, ageLabel, goalLabel, type AgeGroup, type Goal } from '../tags'
 import DrillOrigin from './DrillOrigin'
 import { GoalDot } from './GoalDot'
+import StarButton from './StarButton'
 import SearchInput from './SearchInput'
-
-// Only the team's own drills carry a star.
-type PickerDrill = Drill & { starred_by?: string[] }
 
 type Props = {
   heading: ReactNode // What's at the top left: a title beside the plan, the minutes planned in the phone window.
   teamName: string
   ageGroup: AgeGroup | null
-  teamDrills: PickerDrill[]
+  teamDrills: TeamDrill[] // The team's own drills, with their stars.
+  onToggleStar: (drill: Drill) => void
   suggestions: DrillSuggestions | null
   usedCounts: Map<number, number> // drill id → how many times it's already in this plan.
   onAdd: (drill: Drill) => void
@@ -28,17 +28,23 @@ type View = 'team' | 'ideas'
 
 // The "Add drills" panel next to a session plan. "Team drills" are what the team has used before and its own
 // library; "Drill ideas" are suggestions for the team's age group, which get copied into the team when added.
-function DrillPicker({ heading, teamName, ageGroup, teamDrills, suggestions, usedCounts, onAdd, onAddIdea, onCreate, canEdit, onEdit }: Props) {
+function DrillPicker({ heading, teamName, ageGroup, teamDrills, onToggleStar, suggestions, usedCounts, onAdd, onAddIdea, onCreate, canEdit, onEdit }: Props) {
   const [view, setView] = useState<View>('team')
   const [search, setSearch] = useState('')
   const [goal, setGoal] = useState<Goal | ''>('') // '' = every goal.
+  const [sort, setSort] = useState<DrillSort>('default')
+  const stars = new Map(teamDrills.map((drill) => [drill.id, drill])) // Star info by drill id, for any list below.
   const query = search.trim().toLowerCase()
   const matches = (drill: Drill) => drill.name.toLowerCase().includes(query) && (!goal || drill.goals.includes(goal))
 
   // Each drill shows up once, in the first section it belongs to.
   const seen = new Set<number>()
-  function section(drills: PickerDrill[]): PickerDrill[] {
-    const result = drills.filter((drill) => !seen.has(drill.id) && matches(drill))
+  function section<T extends Drill>(drills: T[]): T[] {
+    const result = sortDrills(
+      drills.filter((drill) => !seen.has(drill.id) && matches(drill)),
+      sort,
+      (drill) => stars.get(drill.id),
+    )
     result.forEach((drill) => seen.add(drill.id))
     return result
   }
@@ -83,6 +89,13 @@ function DrillPicker({ heading, teamName, ageGroup, teamDrills, suggestions, use
             </option>
           ))}
         </select>
+        {view === 'team' && (
+          <select value={sort} onChange={(e) => setSort(e.target.value as DrillSort)} aria-label="Sort drills">
+            <option value="default">Most used first</option>
+            <option value="team">Team favorites first</option>
+            <option value="mine">My favorites first</option>
+          </select>
+        )}
       </div>
       <div className="picker-sections">
         {shown.map(({ title, drills }) => (
@@ -93,6 +106,8 @@ function DrillPicker({ heading, teamName, ageGroup, teamDrills, suggestions, use
                 <li key={drill.id}>
                   <PickerItem
                     drill={drill}
+                    star={stars.get(drill.id)}
+                    onToggleStar={() => onToggleStar(drill)}
                     inPlan={usedCounts.get(drill.id) ?? 0}
                     timesUsed={timesUsed.get(drill.id)}
                     onEdit={canEdit(drill) ? () => onEdit(drill) : undefined}
@@ -121,9 +136,17 @@ function DrillPicker({ heading, teamName, ageGroup, teamDrills, suggestions, use
   )
 }
 
-type ItemProps = { drill: PickerDrill; inPlan: number; timesUsed?: number; onAdd: () => void; onEdit?: () => void }
+type ItemProps = {
+  drill: Drill
+  star?: TeamDrill // Only the team's own drills have one.
+  onToggleStar: () => void
+  inPlan: number
+  timesUsed?: number
+  onAdd: () => void
+  onEdit?: () => void
+}
 
-function PickerItem({ drill, inPlan, timesUsed, onAdd, onEdit }: ItemProps) {
+function PickerItem({ drill, star, onToggleStar, inPlan, timesUsed, onAdd, onEdit }: ItemProps) {
   const [open, setOpen] = useState(false) // Show the drill's description?
   const note = timesUsed
     ? `Used in ${timesUsed} ${timesUsed === 1 ? 'session' : 'sessions'}`
@@ -140,8 +163,8 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd, onEdit }: ItemProps) {
         <span className="picker-text">
           <strong>
             {drill.name}
-            {!!drill.starred_by?.length && (
-              <Star className="star-mark" aria-label={`Starred by ${drill.starred_by.join(', ')}`} />
+            {!!star?.starred_by.length && (
+              <Star className="star-mark" aria-label={`Starred by ${star.starred_by.join(', ')}`} />
             )}
           </strong>
           {note && <small>{note}</small>}
@@ -150,6 +173,7 @@ function PickerItem({ drill, inPlan, timesUsed, onAdd, onEdit }: ItemProps) {
       </button>
       {inPlan > 0 && <span className="in-plan">{inPlan === 1 ? 'In plan' : `${inPlan}× in plan`}</span>}
       {/* Still shown for a drill that's in the plan: the same drill can run twice. */}
+      {star && <StarButton drill={star} onToggle={onToggleStar} />}
       <button className="picker-plus-btn" onClick={onAdd} aria-label={`Add ${drill.name}`} title={`Add ${drill.name}`}>
         <Plus />
       </button>

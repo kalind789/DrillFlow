@@ -1738,6 +1738,25 @@ main.centered {
   color: #d9a21b;
 }
 
+.slot-name-row {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+/* The star inside a session row or a picker item: small, no extra spacing. */
+.star-button.inline {
+  flex: none;
+  margin-right: 0;
+  padding: 0.125rem 0.25rem;
+  min-height: 0;
+}
+
+.star-button.inline svg {
+  width: 1rem;
+  height: 1rem;
+}
+
 .starred-by {
   display: flex;
   gap: 0.375rem;

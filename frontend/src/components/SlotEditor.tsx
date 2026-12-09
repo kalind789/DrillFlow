@@ -22,6 +22,8 @@ import {
   createTeamDrill,
   getDrillSuggestions,
   listTeamDrills,
+  starDrill,
+  unstarDrill,
   setPlanDrills,
   updateDrill,
   type Drill,
@@ -40,6 +42,7 @@ import type { SaveStatus } from './SaveStatus'
 import DrillForm from './DrillForm'
 import DrillPicker from './DrillPicker'
 import Modal from './Modal'
+import StarButton from './StarButton'
 import Timeline from './Timeline'
 
 // One row in the editor. `key` tells React (and drag-and-drop) which row is which,
@@ -196,6 +199,25 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
     showToast({ message: 'Drill saved. Every session using it is updated.' })
   }
 
+  // Stars: the team's drills carry them, so a plan row finds its star by drill id (no star for ideas or
+  // other teams' drills). Shows the change at once, then tells the server; if that fails, put it back.
+  const starOf = (drillId: number) => teamDrills.find((drill) => drill.id === drillId)
+  async function toggleStar(drill: Drill) {
+    const current = starOf(drill.id)
+    if (!current) return
+    const starred = !current.starred
+    const show = (value: boolean) =>
+      setTeamDrills((all) => all.map((d) => (d.id === drill.id ? { ...d, starred: value } : d)))
+    show(starred)
+    try {
+      await (starred ? starDrill(teamId, drill.id) : unstarDrill(teamId, drill.id))
+      setTeamDrills(await listTeamDrills(teamId)) // Refreshes who has starred it.
+    } catch (err) {
+      show(!starred)
+      showToast({ message: (err as Error).message })
+    }
+  }
+
   // Only the team's own drills can be edited (ideas and other teams' drills are read-only).
   const canEdit = (drill: Drill) => drill.team_id === teamId
 
@@ -244,6 +266,7 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
       teamName={plan.team.name}
       ageGroup={plan.team.age_group}
       teamDrills={teamDrills}
+      onToggleStar={toggleStar}
       suggestions={suggestions}
       usedCounts={usedCounts}
       onAdd={(drill) => add(drill)}
@@ -298,6 +321,8 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
                     <SlotRow
                       key={row.key}
                       row={row}
+                      star={starOf(row.drill.id)}
+                      onToggleStar={() => toggleStar(row.drill)}
                       start={clock(starts[index])}
                       autoFocus={row.key === focusKey}
                       onMinutes={(minutes) => setMinutes(row.key, minutes)}
@@ -385,6 +410,8 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
 
 type SlotRowProps = {
   row: Row
+  star?: TeamDrill // Missing for drills that aren't in this team's library.
+  onToggleStar: () => void
   start: string
   autoFocus: boolean
   onMinutes: (minutes: string) => void
@@ -392,7 +419,7 @@ type SlotRowProps = {
   onEdit?: () => void // Missing for drills this team can't edit.
 }
 
-function SlotRow({ row, start, autoFocus, onMinutes, onRemove, onEdit }: SlotRowProps) {
+function SlotRow({ row, star, onToggleStar, start, autoFocus, onMinutes, onRemove, onEdit }: SlotRowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: row.key,
   })
@@ -430,10 +457,13 @@ function SlotRow({ row, start, autoFocus, onMinutes, onRemove, onEdit }: SlotRow
       </button>
       <span className="slot-time">{start}</span>
       <div className="slot-drill">
-        <button className="slot-name" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {row.drill.name}
-          {row.drill.archived && <span className="pill">Archived</span>}
-        </button>
+        <div className="slot-name-row">
+          <button className="slot-name" onClick={() => setOpen(!open)} aria-expanded={open}>
+            {row.drill.name}
+            {row.drill.archived && <span className="pill">Archived</span>}
+          </button>
+          {star && <StarButton drill={star} onToggle={onToggleStar} />}
+        </div>
         {!open && (row.drill.description || row.drill.objective) && (
           <p className="slot-desc">{row.drill.description || row.drill.objective}</p>
         )}
