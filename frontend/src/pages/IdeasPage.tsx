@@ -32,20 +32,14 @@ function IdeasPage() {
     setAdding(true)
     try {
       const copy = await copyDrillToTeam(toTeamId, idea.id)
-      showToast({ message: `Added “${copy.name}” to your drills` })
+      const teamName = teams?.find((team) => team.id === toTeamId)?.name ?? 'your team'
+      showToast({ message: `Added “${copy.name}” to ${teamName}'s drills` })
       setOpen(null)
     } catch (err) {
       showToast({ message: err instanceof Error ? err.message : 'Could not add the drill' })
     } finally {
       setAdding(false)
     }
-  }
-
-  // The card's button: with one team to add to, just do it. Otherwise open the drill so a team can be picked.
-  function handleAddClick(idea: Drill) {
-    const options = targetsFor(idea)
-    if (options.length === 1) void addToTeam(idea, options[0].id)
-    else setOpen(idea)
   }
 
   useEffect(() => {
@@ -158,7 +152,7 @@ function IdeasPage() {
                 <span className="age-range">
                   {isForAllAges(idea.age_groups) ? 'All ages · fundamental' : ageRange(idea.age_groups)}
                 </span>
-                <button className="secondary small" onClick={() => handleAddClick(idea)} disabled={adding}>
+                <button className="secondary small" onClick={() => setOpen(idea)}>
                   Add to team
                 </button>
               </div>
@@ -179,17 +173,21 @@ function IdeasPage() {
           <p className="idea-description">{open.description}</p>
           {targets.length > 0 ? (
             <div className="add-to-team">
-              {targets.length > 1 && (
-                <select value={targetId ?? ''} onChange={(e) => setTeamId(Number(e.target.value))} aria-label="Team">
-                  {targets.map((team) => (
-                    <option key={team.id} value={team.id}>
-                      {team.name}
-                    </option>
-                  ))}
-                </select>
-              )}
+              {/* Always ask which team, even with one, so the coach sees where the drill is going. */}
+              <label htmlFor="add-to-team-select">Add to team</label>
+              <select
+                id="add-to-team-select"
+                value={targetId ?? ''}
+                onChange={(e) => setTeamId(Number(e.target.value))}
+              >
+                {targets.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </select>
               <button disabled={adding || targetId === null} onClick={() => targetId !== null && addToTeam(open, targetId)}>
-                {adding ? 'Adding…' : 'Add to my drills'}
+                {adding ? 'Adding…' : 'Add to team'}
               </button>
             </div>
           ) : (

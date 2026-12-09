@@ -53,6 +53,7 @@ def update_drill(drill_id: int, data: DrillUpdate, db: DbSession, user: CurrentU
     drill = get_editable_drill(db, drill_id, user)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(drill, field, value)
+    drill.mark_edited(user.id, user.name)
     db.commit()
     return DrillRead.model_validate(drill)
 

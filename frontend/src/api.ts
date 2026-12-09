@@ -20,6 +20,14 @@ export type Drill = {
   goals: Goal[]
   created_by_name: string | null // null for a drill idea, or one made before this was tracked.
   created_by_team_name: string | null // The team the coach made it for.
+  updated_by_name: string | null // Who saved the last edit. null if it was never edited.
+  updated_at: string | null // UTC, like "2026-12-09T15:40:12". Use formatEdited to show it.
+}
+
+// Matches TeamDrillRead: a drill in a team's library, with its stars.
+export type TeamDrill = Drill & {
+  starred: boolean // Starred by you.
+  starred_by: string[] // Names of the team's coaches who starred it, you included.
 }
 
 // Matches DrillCreate and DrillUpdate: what a coach can type in.
@@ -101,6 +109,8 @@ export type PlanSummary = Omit<PlanFields, 'notes' | 'team_id'> & {
   duration_minutes: number
   planned_minutes: number // Total of the drills' minutes.
   drill_count: number
+  updated_by_name: string | null // Who saved the last edit (details or drills). null if never edited.
+  updated_at: string | null // UTC.
 }
 
 // Matches SessionDrillRead: one drill in a plan, and how long it runs there.
@@ -163,7 +173,7 @@ function send<T>(method: string, path: string, body?: unknown): Promise<T> {
 
 // --- Drill calls ---
 
-export function listTeamDrills(teamId: number, search = '', includeArchived = false): Promise<Drill[]> {
+export function listTeamDrills(teamId: number, search = '', includeArchived = false): Promise<TeamDrill[]> {
   const params = new URLSearchParams()
   if (search) params.set('search', search)
   if (includeArchived) params.set('include_archived', 'true')
@@ -178,6 +188,11 @@ export const copyDrillToTeam = (teamId: number, drillId: number) =>
 export const getDrillSuggestions = (teamId: number) => request<DrillSuggestions>(`/teams/${teamId}/drill-suggestions`)
 export const listDrillLibrary = () => request<Drill[]>('/drill-library') // Ideas plus every team's drills.
 export const updateDrill = (id: number, fields: DrillFields) => send<Drill>('PATCH', `/drills/${id}`, fields)
+// Stars are personal and idempotent: starring twice, or unstarring an unstarred drill, changes nothing.
+export const starDrill = (teamId: number, drillId: number) =>
+  send<void>('PUT', `/teams/${teamId}/drills/${drillId}/star`)
+export const unstarDrill = (teamId: number, drillId: number) =>
+  send<void>('DELETE', `/teams/${teamId}/drills/${drillId}/star`)
 export const archiveDrill = (id: number) => send<Drill>('POST', `/drills/${id}/archive`)
 export const unarchiveDrill = (id: number) => send<Drill>('POST', `/drills/${id}/unarchive`)
 

@@ -45,7 +45,24 @@ class LastHeadCoachError(Exception):
     """Raised when the only head coach tries to leave, which would leave the team with no one in charge."""
 
 
-class Drill(Base):
+class EditTracking:
+    """Who saved the last edit, and when. Added to drills and session plans.
+
+    Empty until the first edit. The name is copied (like `created_by_name`), so it survives the coach
+    leaving or changing their name. Only the server sets these; a request can't.
+    """
+
+    updated_by: Mapped[uuid.UUID | None]
+    updated_by_name: Mapped[str | None] = mapped_column(String(200))
+    updated_at: Mapped[dt.datetime | None]  # Naive UTC, like the invite expiry.
+
+    def mark_edited(self, user_id: uuid.UUID, name: str) -> None:
+        self.updated_by = user_id
+        self.updated_by_name = name
+        self.updated_at = utcnow()
+
+
+class Drill(EditTracking, Base):
     """A drill in one team's library, or a drill idea (no team) that every team can use.
 
     Drill ideas come with the app (a migration adds them), and nobody can edit them.
@@ -71,6 +88,8 @@ class Drill(Base):
     created_by_team_name: Mapped[str | None] = mapped_column(String(100))
 
     team: Mapped["Team | None"] = relationship(back_populates="drills")
+    # Deleting a drill (with its team) deletes the stars on it.
+    stars: Mapped[list["DrillStar"]] = relationship(cascade="all, delete-orphan")
 
     @property
     def is_idea(self) -> bool:
@@ -81,6 +100,18 @@ class Drill(Base):
 
     def unarchive(self) -> None:
         self.archived = False
+
+
+class DrillStar(Base):
+    """One coach's star on one team drill. Stars are personal: other coaches never see them.
+
+    No team column: a team drill belongs to exactly one team, so the drill already says which.
+    """
+
+    __tablename__ = "drill_stars"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    drill_id: Mapped[int] = mapped_column(ForeignKey("drills.id", ondelete="CASCADE"), primary_key=True)
 
 
 class Team(Base):
@@ -149,7 +180,7 @@ class Team(Base):
             raise TeamNotEmptyError(f"{self.name} still has {len(self.plans)} session plans")
 
 
-class SessionPlan(Base):
+class SessionPlan(EditTracking, Base):
     """One planned practice. Not called `Session`, which is SQLAlchemy's database session."""
 
     __tablename__ = "session_plans"

@@ -1,4 +1,4 @@
-import { Calendar, ChevronRight, Clock, Eye, FileDown, MapPin, MoreHorizontal, Target, Trash2 } from 'lucide-react'
+import { Calendar, ChevronRight, Clock, Eye, FileDown, MapPin, MoreHorizontal, Pencil, Target, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { deletePlan, getPlan, updatePlan, type Plan, type PlanFields } from '../api'
@@ -10,7 +10,7 @@ import SessionPreview from '../components/SessionPreview'
 import SlotEditor from '../components/SlotEditor'
 import { useTeams } from '../teamContext'
 import { useToast } from '../toast'
-import { formatDate, formatMinutes, formatTime, toTimeInput } from '../format'
+import { formatDate, formatEdited, formatMinutes, formatTime, toTimeInput } from '../format'
 
 // The "More actions" icon button and the small menu under it: Export PDF and Delete.
 function MoreActions({ onDelete, onExport, canExport }: { onDelete: () => void; onExport: () => void; canExport: boolean }) {
@@ -159,6 +159,11 @@ function PlanPage() {
             {plan.focus && (
               <span className="meta-item">
                 <Target /> {plan.focus}
+              </span>
+            )}
+            {plan.updated_by_name && plan.updated_at && (
+              <span className="meta-item">
+                <Pencil /> Edited by {plan.updated_by_name} · {formatEdited(plan.updated_at)}
               </span>
             )}
           </div>

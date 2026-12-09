@@ -9,6 +9,7 @@ from app.database import DbSession
 from app.models import (
     AGE_GROUPS,
     Drill,
+    DrillStar,
     LastHeadCoachError,
     SessionDrill,
     SessionPlan,
@@ -23,6 +24,7 @@ from app.schemas import (
     DrillSuggestions,
     InviteLink,
     TeamCreate,
+    TeamDrillRead,
     TeamRead,
     TeamUpdate,
     UsedDrill,
@@ -194,14 +196,67 @@ def copy_from_library(team_id: int, drill_id: int, db: DbSession, user: CurrentU
 @router.get("/{team_id}/drills")
 def list_team_drills(
     team_id: int, db: DbSession, user: CurrentUser, include_archived: bool = False, search: str | None = None
-) -> list[DrillRead]:
+) -> list[TeamDrillRead]:
     team = get_team_or_404(db, team_id, user)
     query = select(Drill).where(Drill.team_id == team.id).order_by(Drill.name)
     if not include_archived:
         query = query.where(Drill.archived.is_(False))
     if search is not None:
         query = query.where(Drill.name.ilike(f"%{search}%"))
-    return [DrillRead.model_validate(drill) for drill in db.scalars(query)]
+    drills = list(db.scalars(query))
+    # Every star on this team's drills, with the name of the coach who gave it. Joining the team's staff
+    # drops the stars of coaches who have left.
+    stars = db.execute(
+        select(DrillStar.drill_id, DrillStar.user_id, TeamMember.name)
+        .join(Drill, Drill.id == DrillStar.drill_id)
+        .join(TeamMember, (TeamMember.team_id == Drill.team_id) & (TeamMember.user_id == DrillStar.user_id))
+        .where(Drill.team_id == team.id)
+        .order_by(TeamMember.name)
+    )
+    starred_by: dict[int, list[str]] = {}
+    mine: set[int] = set()
+    for drill_id, user_id, name in stars:
+        starred_by.setdefault(drill_id, []).append(name)
+        if user_id == user.id:
+            mine.add(drill_id)
+    # A drill starred by anyone on the team goes first. The sort is stable, so each group stays by name.
+    drills.sort(key=lambda drill: drill.id not in starred_by)
+    return [
+        TeamDrillRead(
+            **DrillRead.model_validate(drill).model_dump(),
+            starred=drill.id in mine,
+            starred_by=starred_by.get(drill.id, []),
+        )
+        for drill in drills
+    ]
+
+
+def get_team_drill_or_404(db: DbSession, team: Team, drill_id: int) -> Drill:
+    drill = db.get(Drill, drill_id)
+    if drill is None or drill.team_id != team.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Drill {drill_id} not found")
+    return drill
+
+
+@router.put("/{team_id}/drills/{drill_id}/star", status_code=status.HTTP_204_NO_CONTENT)
+def star_drill(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) -> None:
+    """Make sure this coach has starred the drill. Doing it again changes nothing."""
+    team = get_team_or_404(db, team_id, user)
+    drill = get_team_drill_or_404(db, team, drill_id)
+    if db.get(DrillStar, (user.id, drill.id)) is None:
+        db.add(DrillStar(user_id=user.id, drill_id=drill.id))
+        db.commit()
+
+
+@router.delete("/{team_id}/drills/{drill_id}/star", status_code=status.HTTP_204_NO_CONTENT)
+def unstar_drill(team_id: int, drill_id: int, db: DbSession, user: CurrentUser) -> None:
+    """Make sure this coach has not starred the drill. Doing it again changes nothing."""
+    team = get_team_or_404(db, team_id, user)
+    drill = get_team_drill_or_404(db, team, drill_id)
+    star = db.get(DrillStar, (user.id, drill.id))
+    if star is not None:
+        db.delete(star)
+        db.commit()
 
 
 @router.get("/{team_id}/drill-suggestions")

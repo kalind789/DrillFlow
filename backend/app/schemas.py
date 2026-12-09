@@ -50,6 +50,13 @@ class DrillRead(BaseModel):
     goals: list[str]
     created_by_name: str | None  # None for a drill idea or a drill made before this was tracked.
     created_by_team_name: str | None  # The team the coach made it for.
+    updated_by_name: str | None  # Who saved the last edit. None if it was never edited.
+    updated_at: dt.datetime | None  # UTC.
+
+
+class TeamDrillRead(DrillRead):
+    starred: bool  # Starred by the logged-in coach.
+    starred_by: list[str]  # Names of the team's coaches who starred it (the logged-in coach included).
 
 
 class UsedDrill(DrillRead):
@@ -149,6 +156,8 @@ class SessionPlanSummary(BaseModel):
     duration_minutes: int
     planned_minutes: int
     drill_count: int
+    updated_by_name: str | None  # Who saved the last edit (details or drills). None if never edited.
+    updated_at: dt.datetime | None  # UTC.
 
 
 class SessionDrillRead(BaseModel):

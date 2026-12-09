@@ -27,6 +27,7 @@ import {
   type Drill,
   type DrillFields,
   type DrillSuggestions,
+  type TeamDrill,
   type Plan,
   type SlotEntry,
 } from '../api'
@@ -64,7 +65,7 @@ type Props = {
 function SlotEditor({ plan, onSaved, onStatus }: Props) {
   const showToast = useToast()
   const [rows, setRows] = useState(() => toRows(plan))
-  const [teamDrills, setTeamDrills] = useState<Drill[]>([])
+  const [teamDrills, setTeamDrills] = useState<TeamDrill[]>([])
   const [suggestions, setSuggestions] = useState<DrillSuggestions | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -163,7 +164,7 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
   async function addIdea(idea: Drill) {
     try {
       const copy = await copyDrillToTeam(teamId, idea.id)
-      setTeamDrills((current) => [...current, copy].sort((a, b) => a.name.localeCompare(b.name)))
+      setTeamDrills((current) => [...current, { ...copy, starred: false, starred_by: [] }].sort((a, b) => a.name.localeCompare(b.name)))
       setSuggestions((current) =>
         current && { ...current, recommended: current.recommended.filter((drill) => drill.id !== idea.id) },
       )
@@ -176,7 +177,7 @@ function SlotEditor({ plan, onSaved, onStatus }: Props) {
   async function createAndAdd(fields: DrillFields) {
     // Saved to the team's drills right away. If it fails, DrillForm shows why.
     const drill = await createTeamDrill(teamId, fields)
-    setTeamDrills((current) => [...current, drill].sort((a, b) => a.name.localeCompare(b.name)))
+    setTeamDrills((current) => [...current, { ...drill, starred: false, starred_by: [] }].sort((a, b) => a.name.localeCompare(b.name)))
     add(drill, createdMinutes)
     setCreating(false)
     setCreatedMinutes('')
